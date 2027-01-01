@@ -57,12 +57,15 @@ const refaz=()=>{agendarWeb();renderVisor();renderAjustes()};
 NAT.iniciar(d=>executar('bater',d)).then(refaz,e=>console.error(e));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')NAT.conferir().then(refaz,()=>{})});
 }`);
+// antes de qualquer leitura dos dados
+troca('<script>\n// aparência escolhida em Ajustes','<script src="guarda.js"></script>\n<script>\n// aparência escolhida em Ajustes');
+if(s.includes('removeItem'))throw new Error('guarda.js não sabe apagar: ensinar antes de usar removeItem');
 troca('\n<script>\n{\nconst VERSAO=','\n<script src="nativo.js"></script>\n<script>\n{\nconst VERSAO=');
 for(const x of['serviceWorker.','new Notification','navigator.share','só com o app aberto','com o app aberto'])if(s.includes(x)&&x!=='serviceWorker.')
  if(s.split('\n').some(l=>l.includes(x)&&!l.trim().startsWith('//')))throw new Error('Sobrou do site: '+x);
 
 rmSync(para,{recursive:true,force:true});mkdirSync(para);
 writeFileSync(new URL('index.html',para),s);
-cpSync(new URL('nativo.js',import.meta.url),new URL('nativo.js',para));
+for(const f of['nativo.js','guarda.js'])cpSync(new URL(f,import.meta.url),new URL(f,para));
 cpSync(new URL('fonts/',de),new URL('fonts/',para),{recursive:true});
 console.log('www/ montado:',s.split('\n').length,'linhas, versão',s.match(/const VERSAO='([^']+)'/)[1]);

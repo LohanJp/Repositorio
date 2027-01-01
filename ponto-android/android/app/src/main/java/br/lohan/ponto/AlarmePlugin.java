@@ -20,6 +20,8 @@ public class AlarmePlugin extends Plugin {
 
     @Override
     public void load() {
+        // aqui a página ainda não abriu: ela já encontra a Guarda pronta
+        getBridge().getWebView().addJavascriptInterface(new Guarda(getContext()), "Guarda");
         veioDoAviso(getActivity().getIntent());
     }
 

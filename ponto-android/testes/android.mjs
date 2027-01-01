@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {writeFileSync,mkdirSync} from 'node:fs';
 const P='br.lohan.ponto',APK=process.argv[2],OUT=process.argv[3];mkdirSync(OUT,{recursive:true});
 const adb=(...a)=>execFileSync('adb',a,{encoding:'utf8',maxBuffer:64e6}),sh=c=>{try{return adb('shell',c)}catch(e){return'ERRO '+(e.stdout||'')+(e.stderr||'')}};
-const espera=ms=>new Promise(r=>setTimeout(r,ms)),linhas=[];let ruins=0;
+const pid=()=>sh('pidof '+P+' || true').trim(),espera=ms=>new Promise(r=>setTimeout(r,ms)),linhas=[];let ruins=0;
 const diz=x=>{linhas.push(x);console.log(x)},t=(n,ok,x='')=>{if(!ok)ruins++;diz((ok?'OK     ':'FALHOU ')+n+(x?'  ['+String(x).trim().slice(0,400)+']':''))};
 const foto=n=>writeFileSync(`${OUT}/${n}.png`,execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:64e6}));
 // é o que o sistema de áudio diz que está tocando agora, não o que o app acha
@@ -11,7 +11,7 @@ const tocando=()=>sh('dumpsys audio').split('\n').filter(l=>/state:started/.test
 const ate=async(f,seg)=>{const i=Date.now();for(;;){const v=await f();if(v)return v;if(Date.now()-i>seg*1000)return null;await espera(500)}};
 let ws,n=0;const pend=new Map();
 async function conecta(){
- const s=await ate(()=>{const pid=sh('pidof '+P).trim();return pid&&sh('cat /proc/net/unix').match(new RegExp('webview_devtools_remote_'+pid+'\\b'))?.[0]},60);
+ const s=await ate(()=>{const n=pid();return n&&sh('cat /proc/net/unix').match(new RegExp('webview_devtools_remote_'+n+'\\b'))?.[0]},60);
  if(!s)throw new Error('app não abriu');adb('forward','tcp:9333','localabstract:'+s);
  const pg=await ate(async()=>{try{return(await(await fetch('http://127.0.0.1:9333/json')).json()).find(x=>x.type==='page')}catch(e){return null}},30);
  ws=new WebSocket(pg.webSocketDebuggerUrl);await new Promise((a,b)=>{ws.onopen=a;ws.onerror=b});
@@ -51,7 +51,7 @@ try{
  await js("document.getElementById('veu').classList.contains('on')&&history.back()");await espera(1000);
  const b0=await batidas();await js("document.getElementById('bater').click()");const b1=await batidas();
  sh('input keyevent 187');await espera(1500);foto('4a-recentes');const[lar,alt]=sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
- sh(`input swipe ${lar/2|0} ${alt/2|0} ${lar/2|0} ${alt/10|0} 150`);await espera(2000);const vivo=sh('pidof '+P).trim();
+ sh(`input swipe ${lar/2|0} ${alt/2|0} ${lar/2|0} ${alt/10|0} 150`);await espera(2000);const vivo=pid();
  sh('input keyevent 3');await espera(500);if(ws.readyState===1)ws.close();await abre();const b2=await batidas();
  t('bater e tirar o app dos recentes: a batida fica',b1!==b0&&b2===b1,`antes ${b0}, bateu ${b1}, reabriu ${b2}, app ${vivo?'continuou vivo':'fechado'}`);
  await js("localStorage.setItem('ponto824_ui',JSON.stringify({...JSON.parse(localStorage.ponto824_ui||'{}'),prova:1}))");sh('am force-stop '+P);await abre();
@@ -61,12 +61,12 @@ try{
  modo('VIBRATE');
  const volta=await js(`(()=>{const p=n=>String(n).padStart(2,'0'),h=d=>p(d.getHours())+':'+p(d.getMinutes()),v=new Date(Math.floor(Date.now()/60000)*60000+120000),s=new Date(v-76*60000),e=new Date(s-120*60000),d=v.getFullYear()+'-'+p(v.getMonth()+1)+'-'+p(v.getDate());
   localStorage.setItem('ponto824_v1',JSON.stringify({v:2,jor:504,int:76,ini:0,dias:{[d]:{ent:h(e),sai:h(s),jor:504,int:76,tipo:'trab',src:{}}}}));return JSON.stringify({d,v:h(v),ms:+v,agora:Date.now()})})()`).then(JSON.parse);
- const dif=Date.now()-volta.agora;if(process.env.ESPERA_GRAVAR)await espera(8000);ws.close();sh('am force-stop '+P);await abre();await espera(1500);foto('4-no-intervalo');
+ const dif=Date.now()-volta.agora;ws.close();sh('am force-stop '+P);await abre();await espera(1500);foto('4-no-intervalo');
  const marcados=()=>(sh('dumpsys alarm').match(/tag=\*walarm\*:br\.lohan\.ponto\.TOCAR|br\.lohan\.ponto\.TOCAR/g)||[]).length;
  t('alarmes marcados no Android',marcados()>0,marcados()+' registros, volta às '+volta.v);
  adb('install','-r','-g',APK);await espera(3000);t('continuam marcados depois de instalar por cima',marcados()>0,marcados()+' registros');
  sh('input keyevent 3');await espera(1000);sh('am kill '+P);await espera(1500);
- t('app está fechado',!sh('pidof '+P).trim(),sh('pidof '+P));dorme();
+ t('app está fechado',!pid(),pid());dorme();
  const p=await ate(()=>tocando()[0],(volta.ms+dif-Date.now())/1000+40),atraso=Math.round((Date.now()-dif-volta.ms)/1000);
  t('app fechado e tela apagada: toca na hora da volta',p&&atraso>=-1&&atraso<15,p?`${atraso} s depois das ${volta.v}`:'não tocou');
  acorda();await espera(1200);foto('5-alarme-da-volta');sh('wm dismiss-keyguard');await espera(1000);sh('cmd statusbar expand-notifications');await espera(1800);foto('6-aviso');
