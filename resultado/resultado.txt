@@ -1,0 +1,32 @@
+Android 14 (API 34), WebView Current WebView package (name, version): (com.google.android.webview, 113.0.5672.136)
+OK     app abre e fala com o Android  [granted]
+OK     sabe o volume e a versão  [6 de 7, versão 1.7]
+OK     modo VIBRATE, tela apagada: o som do alarme está saindo  [13 s depois. AudioPlaybackConfiguration piid:111 deviceId:0 type:android.media.MediaPlayer u/pid:10192/4683 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags=]
+       modo do celular: - mode (internal) = NORMAL / - mode (external) = NORMAL  | recado: Bloqueie a tela agora e espere 10 segundos. Para parar, toque no aviso.
+OK     vibrando  [VibrationSettings{mVibratorConfig=VibrationConfig{mHapticChannelMaxVibrationAmplitude=0.0, mRampStepDurationMs=5, mRampDownDurationMs=0, mDefaultAlarmIntensity=2, mDefaultHapticFeedbackIntensity=2, mDefaultMediaIntensity=2, mDefaultNotificationIntensity=2, mDefaultRingIntensity=2}, mVibrateInputDevices=false, mBatterySaverMode=false, mVibrateOn=true, mVibrationIntensities={UNKNOWN=(MEDIUM,default:]
+OK     para sozinho depois de 30 s
+OK     e o aviso continua na tela
+OK     abrir o app faz parar
+       (o Android tinha fechado o app, ligando de novo)
+OK     modo SILENT, tela apagada: o som do alarme está saindo  [10 s depois. AudioPlaybackConfiguration piid:127 deviceId:0 type:android.media.MediaPlayer u/pid:10192/4683 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags=]
+       modo do celular: - mode (internal) = NORMAL / - mode (external) = NORMAL  | recado: Bloqueie a tela agora e espere 10 segundos. Para parar, toque no aviso.
+OK     o app morre no meio e o alarme continua  [era 5869, agora fechado]
+OK     abrir o app faz parar
+       (o Android tinha fechado o app, ligando de novo)
+OK     modo NAO-PERTURBE, tela apagada: o som do alarme está saindo  [10 s depois. AudioPlaybackConfiguration piid:135 deviceId:2 type:android.media.MediaPlayer u/pid:10192/4683 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags=]
+       modo do celular: não perturbe 1 | recado: Bloqueie a tela agora e espere 10 segundos. Para parar, toque no aviso.
+OK     abrir o app faz parar
+OK     bater e tirar o app dos recentes: a batida fica  [antes [], bateu [1], reabriu [1], app continuou vivo]
+OK     o celular mata o app logo depois de gravar: o dado fica
+OK     alarmes marcados no Android  [7 registros, volta às 20:32]
+OK     continuam marcados depois de instalar por cima  [9 registros]
+OK     app está fechado
+OK     app fechado e tela apagada: toca na hora da volta  [0 s depois das 20:32]
+OK     o aviso tem o botão Bater agora  [274,812]
+OK     Bater agora faz parar
+OK     e grava a volta  [20:32]
+OK     reabrir o app não bate de novo
+OK     botão Parar faz parar  [222,812]
+OK     sem erro no registro do Android
+
+Tudo passou
