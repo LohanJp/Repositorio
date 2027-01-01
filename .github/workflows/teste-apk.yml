@@ -47,7 +47,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: node ponto-android/testes/android.mjs ponto-android/android/app/build/outputs/apk/debug/app-debug.apk resultado
+          script: ESPERA_GRAVAR=1 node ponto-android/testes/android.mjs ponto-android/android/app/build/outputs/apk/debug/app-debug.apk resultado
       - name: Guardar o resultado
         if: always()
         run: |
