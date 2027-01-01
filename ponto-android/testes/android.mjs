@@ -39,6 +39,7 @@ try{
   diz('       modo do celular: '+md+' | recado: '+msg);
   if(m==='VIBRATE'){const v=sh('dumpsys vibrator_manager');t('vibrando',/ALARM/.test(v),(v.match(/[^\n]*ALARM[^\n]*/)||['sem registro de vibração (o emulador pode não ter motor)'])[0])}
   acorda();await espera(1500);foto('3-tela-bloqueada-'+m);
+  if(m==='SILENT'){const n=pid();sh(`run-as ${P} kill -9 ${n}`);await espera(2500);t('o app morre no meio e o alarme continua',n&&pid()!==n&&tocando().length,`era ${n}, agora ${pid()||'fechado'}`)}
   if(m==='VIBRATE'){t('para sozinho depois de 30 s',await ate(()=>!tocando().length,40));t('e o aviso continua na tela',/br\.lohan\.ponto/.test(sh('dumpsys notification --noredact').split('mArchive')[0]))}
   sh('wm dismiss-keyguard');await espera(800);sh(`am start -W -n ${P}/.MainActivity`);await espera(2500);
   t('abrir o app faz parar',await ate(()=>!tocando().length,10));
