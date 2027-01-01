@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="text-scale" content="scale">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#14171C">
 <link rel="icon" href="icon-192.png">
@@ -12,202 +13,277 @@
 <meta name="apple-mobile-web-app-title" content="Ponto">
 <title>Ponto 8h24</title>
 <meta name="claude:search" content="Relógio de ponto pessoal para celular, escala 5x2 com jornada de 8h24 e intervalo de 1h16. Mostra em destaque a hora certa do próximo ponto (entrada, saída para intervalo, volta, saída) com contagem regressiva, avisos fortes de intervalo curto e carga incompleta, cartão do dia em linha do tempo, histórico com status, cópia para planilha e backup.">
-<style>@font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:700;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:800;font-display:swap;src:url(fonts/barlow-latin-800-normal.woff2) format('woff2')}@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Barlow Condensed';font-weight:800;font-display:swap;src:url(fonts/barlow-condensed-latin-800-normal.woff2) format('woff2')}</style>
+<style>@font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:700;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:800;font-display:swap;src:url(fonts/barlow-latin-800-normal.woff2) format('woff2')}@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Barlow Condensed';font-weight:800;font-display:swap;src:url(fonts/barlow-condensed-latin-800-normal.woff2) format('woff2')}</style>
+<script>
+// aparência escolhida em Ajustes, aplicada antes de desenhar. Em %, soma com a letra do celular em vez de anular
+function vestir(u){const h=document.documentElement;h.style.fontSize={1:'125%',2:'150%'}[u.letra]||'';if(u.tema)h.dataset.theme=u.tema;else delete h.dataset.theme}
+try{vestir(JSON.parse(localStorage.getItem('ponto824_ui'))||{})}catch(e){}
+</script>
 <style>
+/* cada cor tem dois valores: var(--claro,A) var(--escuro,B). O interruptor ligado (initial) usa o valor ao lado; o desligado (vazio) some.
+   light-dark() faria o mesmo, mas só existe do Chrome 123 em diante */
+:root,:root[data-theme=light]{color-scheme:light;--claro:initial;--escuro: }
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--claro: ;--escuro:initial}}
+:root[data-theme=dark]{color-scheme:dark;--claro: ;--escuro:initial}
 :root{
- color-scheme:light dark;
- --bg:light-dark(#efebe2,#0c0d10);
- --card:light-dark(#fffdf7,#17191e);
- --card2:light-dark(#f6f2e8,#1f2228);
- --ink:light-dark(#15171b,#eeece6);
- --mute:light-dark(#5a5e66,#a5a9b1);
- --line:light-dark(#ddd6c6,#2d3139);
- --focus:light-dark(#15171b,#ffc53d);
- --visor:light-dark(#121418,#000);
- --visor-ed:light-dark(#121418,#2a2d33);
+ --bg:var(--claro,#efebe2) var(--escuro,#0c0d10);
+ --card:var(--claro,#fffdf7) var(--escuro,#17191e);
+ --card2:var(--claro,#f6f2e8) var(--escuro,#1f2228);
+ --ink:var(--claro,#15171b) var(--escuro,#eeece6);
+ --mute:var(--claro,#5a5e66) var(--escuro,#a5a9b1);
+ --line:var(--claro,#ddd6c6) var(--escuro,#2d3139);
+ --ctl:var(--claro,#857f73) var(--escuro,#6b7079);                   /* borda do que se toca: 3:1 com o fundo */
+ --focus:var(--claro,#15171b) var(--escuro,#ffc53d);
+ --visor:var(--claro,#121418) var(--escuro,#000);
+ --visor-ed:var(--claro,#121418) var(--escuro,#2a2d33);
  /* cores de estado no visor (sempre fundo escuro) */
  --v-idle:#f3f0e8;--v-work:#8fd0ff;--v-wait:#ffc53d;--v-ok:#45e08f;--v-bad:#ff6a5e;
  /* faixas de aviso */
- --a-bad:light-dark(#c4261c,#c9302a);--a-warn:#ffc53d;--a-ok:#137a45;
- --t-bad:light-dark(#b3241b,#ff8a80);--t-ok:light-dark(#137a45,#5fd99a);--t-warn:light-dark(#8a5a00,#ffcf5c);
+ --a-bad:var(--claro,#c4261c) var(--escuro,#c9302a);--a-warn:#ffc53d;--a-ok:#137a45;
+ --t-bad:var(--claro,#b3241b) var(--escuro,#ff8a80);--t-ok:var(--claro,#137a45) var(--escuro,#5fd99a);--t-warn:var(--claro,#8a5a00) var(--escuro,#ffcf5c);
  --punch:#ffc53d;--punch-ink:#1a1400;
  --cond:"Barlow Condensed","Roboto Condensed",sans-serif-condensed,"Liberation Sans Narrow","Arial Narrow",sans-serif;
  --sans:"Barlow",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
 }
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 var(--sans);overflow-x:clip;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
-body.semdock{padding-bottom:24px}
+[hidden]{display:none!important}
+/* letra sempre em rem: cresce com a letra do celular e com a opção de Ajustes. Nunca fixar o font-size do html em px */
+html{-webkit-text-size-adjust:100%;scroll-padding:calc(var(--topo,64px) + 8px) 0 calc(var(--dock,98px) + 8px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 1rem/1.5 var(--sans);overflow-x:clip;overflow-wrap:break-word;padding-bottom:calc(var(--dock,98px) + 16px)}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:disabled{cursor:default}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-svg{flex:none}
+svg{--s:24;flex:none;width:calc(var(--s)*(.5px + .03125rem));height:calc(var(--s)*(.5px + .03125rem))}   /* o ícone cresce metade do que a letra cresce */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.wrap{max-width:480px;margin:0 auto;padding:0 12px}
+/* a largura é medida em letras (rem): letra grande e tela estreita caem no mesmo desenho */
+.wrap{max-width:30rem;margin:0 auto;padding:0 12px;container-type:inline-size}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* ---------- topo ---------- */
 .top{position:sticky;top:0;z-index:20;background:var(--bg)}
-.top .wrap{display:flex;align-items:center;gap:6px;padding-top:8px;padding-bottom:8px}
-.marca{font:800 20px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;display:flex;flex-direction:column;margin-right:auto;padding-left:2px}
-.marca small{font:600 12px/1.3 var(--sans);letter-spacing:0;text-transform:none;color:var(--mute)}
-.ib{width:44px;height:44px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;color:var(--ink)}
+.topo-solto .top{position:static}
+.barra{display:flex;align-items:center;gap:8px 16px;padding:8px 0}
+.marca{margin:0 auto 0 2px;font:800 1.25rem/1 var(--cond);letter-spacing:.06em;text-transform:uppercase}
+.marca small{display:block;font:600 .875rem/1.3 var(--sans);letter-spacing:0;text-transform:none;color:var(--mute)}
+.dias{display:flex;gap:8px;flex:1}
+.ib{flex:none;min-width:48px;min-height:48px;border-radius:14px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--ink);font:700 1rem/1.1 var(--sans);padding:0}
 .ib:active{background:var(--card2)}
-.dchip{position:relative;height:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;padding:0 12px;font:700 16px/1 var(--sans);white-space:nowrap}
+.ib[aria-disabled=true]{opacity:.35;cursor:default}
+#cfgBtn{min-width:56px;flex-direction:column;gap:3px;font-size:.875rem;line-height:1}
+.dchip{position:relative;flex:1;min-height:48px;border-radius:14px;background:var(--card);border:1px solid var(--ctl);display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 8px;text-align:center}
+.dchip:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.dchip b{display:block;font:800 1.0625rem/1.15 var(--sans)}
+.dchip small{display:block;font:600 .9375rem/1.15 var(--sans);color:var(--mute)}
 .dchip input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;cursor:pointer}
-.dchip b{font-weight:800}
-.marca small{white-space:nowrap}
-@media (max-width:359px){.marca{display:none}.top .wrap{gap:2px}.dchip{flex:1;justify-content:center;padding:0 8px}}
+@container (min-width:17.5rem) and (max-width:24.99rem){.marca{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@container (max-width:17.49rem){.barra{flex-wrap:wrap}.dias{order:-1;flex-basis:100%}.marca small{display:none}#cfgBtn{flex-direction:row;gap:6px}}
+@container (max-width:200px){.marca{display:none}.dias{flex-wrap:wrap;justify-content:space-between}.dchip{order:-1;flex-basis:100%}}
 .outro{display:none;background:repeating-linear-gradient(-45deg,#1d4ed8 0 14px,#1e40af 14px 28px);color:#fff}
 .outro.on{display:block}
-.outro .wrap{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;padding-bottom:6px}
-.outro span{font:700 15px/1.2 var(--sans)}
-.outro span b{display:block;font:800 18px/1.1 var(--cond);text-transform:uppercase;letter-spacing:.03em}
+.outro p{margin:0;padding:8px 0;font:600 1rem/1.25 var(--sans)}
+.outro b{font-weight:800}
 
 /* ---------- visor ---------- */
-.visor{--c:var(--v-idle);position:relative;margin-top:4px;background:var(--visor);border:1px solid var(--visor-ed);color:#f3f0e8;border-radius:24px;padding:14px 18px 16px;overflow:hidden}
-.visor::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--c) 16%,transparent),transparent 70%)}
-.visor[data-s=work]{--c:var(--v-work)}.visor[data-s=wait]{--c:var(--v-wait)}.visor[data-s=ok]{--c:var(--v-ok)}.visor[data-s=bad]{--c:var(--v-bad)}.visor[data-s=none]{--c:#8b9099}
-.vtop{display:flex;justify-content:space-between;align-items:center;gap:10px;font:700 13px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#c9c6bf}
-.kick{display:flex;align-items:center;gap:8px}
-.kick i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent);flex:none}
-.visor[data-live] .kick i{animation:pulso 1.6s ease-in-out infinite}
-@keyframes pulso{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--c) 0%,transparent)}}
-.relo{font:700 17px/1 var(--cond);letter-spacing:.04em;color:#e9e6de;font-variant-numeric:tabular-nums;white-space:nowrap}
-.vtit{margin-top:14px;font:700 clamp(20px,6vw,24px)/1.15 var(--sans);color:#fff}
-.big{font:800 clamp(84px,30vw,128px)/.86 var(--cond);letter-spacing:-.01em;color:var(--c);font-variant-numeric:tabular-nums;margin:6px 0 8px;white-space:nowrap}
+.visor{--c:var(--v-idle);--halo:#f3f0e840;position:relative;margin-top:4px;background:var(--visor);border:1px solid var(--visor-ed);color:#f3f0e8;border-radius:24px;padding:14px clamp(10px,5cqi,18px) 16px;overflow:hidden}
+.visor::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 70% at 50% 0%,var(--c),transparent 70%);opacity:.16}
+.visor[data-s=work]{--c:var(--v-work);--halo:#8fd0ff40}.visor[data-s=wait]{--c:var(--v-wait);--halo:#ffc53d40}.visor[data-s=ok]{--c:var(--v-ok);--halo:#45e08f40}.visor[data-s=bad]{--c:var(--v-bad);--halo:#ff6a5e40}.visor[data-s=none]{--c:#8b9099;--halo:#8b909940}
+.vtop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;font:700 1rem/1.25 var(--sans);color:#d6d3cb}
+.kick{display:flex;align-items:center;gap:10px}
+.kick i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px var(--halo);flex:none}
+.visor[data-s=bad][data-live] .kick i{animation:pulso 1.6s ease-in-out infinite}   /* só pisca quando passou da hora */
+@keyframes pulso{50%{box-shadow:0 0 0 8px transparent}}
+.relo{font:700 1.1875rem/1.1 var(--cond);letter-spacing:.02em;color:#e9e6de;font-variant-numeric:tabular-nums}
+.vtit{margin-top:14px;font:700 clamp(1.25rem,6.4cqi,1.5rem)/1.2 var(--sans);color:#fff;outline:0;text-wrap:balance}
+.big{font:800 min(7.5rem,34cqi)/.86 var(--cond);letter-spacing:-.01em;color:var(--c);font-variant-numeric:tabular-nums;margin:8px 0 10px;white-space:nowrap}
 .big small{font-size:.5em;letter-spacing:0;margin:0 .04em}
-.vsub{font:700 clamp(17px,5vw,20px)/1.3 var(--sans);color:#fff}
+.vsub{font:700 clamp(1.0625rem,5.2cqi,1.25rem)/1.3 var(--sans);color:#fff;text-wrap:balance}
 .vsub em{font-style:normal;color:var(--c)}
 .meter{height:10px;border-radius:10px;background:#ffffff1f;margin-top:14px;overflow:hidden}
 .meter i{display:block;height:100%;width:0;background:var(--c);border-radius:10px;transition:width .4s}
-.vfoot{margin-top:10px;font:600 14px/1.35 var(--sans);color:#bdb9b1}
+.vfoot{margin-top:10px;font:600 1rem/1.4 var(--sans);text-wrap:pretty;color:#c9c6bf}
 .vfoot b{color:#f3f0e8;font-weight:700}
+.vlin{position:relative;z-index:1;display:flex;align-items:center;gap:8px;width:100%;min-height:48px;margin:10px 0 -10px;padding:6px 0;border:0;border-top:1px solid #ffffff2b;background:transparent;color:#e9e6de;font:700 1rem/1.3 var(--sans);text-align:left}
+.vlin span{flex:1}
+.vlin u{text-underline-offset:3px}
+.vlin:focus-visible{outline-color:var(--v-wait);outline-offset:-3px}
+.vlin.bad{color:var(--v-bad)}.vlin.warn{color:var(--v-wait)}.vlin.ok svg:first-child{color:var(--v-ok)}
 
 /* ---------- avisos ---------- */
 .avisos{display:grid;gap:8px;margin-top:10px}
 .av{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;border-radius:18px;padding:14px 16px}
 .av svg{margin-top:2px}
-.av b{display:block;font:800 19px/1.2 var(--sans)}
-.av p{grid-column:2;margin:0;font:600 15px/1.35 var(--sans);opacity:.95}
+.av b{display:block;font:800 1.1875rem/1.2 var(--sans);text-wrap:balance}
+.av p{grid-column:2;margin:0;font:600 1rem/1.35 var(--sans);text-wrap:pretty}
 .av.bad{background:var(--a-bad);color:#fff;background-image:repeating-linear-gradient(-45deg,transparent 0 10px,#00000014 10px 20px)}
 .av.warn{background:var(--a-warn);color:#1a1400}
 .av.ok{background:var(--a-ok);color:#fff}
 .av.bad.new{animation:chama .5s ease-out 2}
 @keyframes chama{50%{transform:scale(1.015)}}
+.avb{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.avb button{flex:1 1 auto;min-height:48px;border-radius:12px;border:2px solid currentColor;background:transparent;font:800 1rem/1.15 var(--sans);padding:6px 12px}
+.avb button:first-child{background:#1a1400;color:#fff;border-color:#1a1400}
+.av.bad .avb button:first-child{background:#fff;color:#a3211a;border-color:#fff}
+
+/* ---------- botão de bater ---------- */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:100%;overflow-y:auto;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 22%)}
+.dock-solto .dock{position:static;background:none;overflow:visible}
+.bater{width:100%;min-height:68px;border:0;border-radius:20px;background:var(--punch);color:var(--punch-ink);display:flex;align-items:center;gap:14px;padding:8px 18px;text-align:left;box-shadow:0 6px 0 #8c6c22,0 10px 24px #0004;transition:transform .08s,box-shadow .08s}
+.bater:active{transform:translateY(4px);box-shadow:0 2px 0 #8c6c22,0 4px 10px #0003}
+.bater b{display:block;font:800 1.375rem/1.1 var(--sans)}
+.bater small{display:block;margin-top:2px;font:700 1rem/1.25 var(--sans);text-wrap:balance}
+.bater.hoje{background:#1d4ed8;color:#fff;box-shadow:0 6px 0 #142f8a,0 10px 24px #0004}
+.bater.arm{background:var(--a-bad);color:#fff;box-shadow:0 6px 0 #7a1510,0 10px 24px #0004}
+.bater.feito{background:var(--a-ok);color:#fff;box-shadow:0 6px 0 #0a4a29,0 10px 24px #0004;transform:none}
+.esq{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.esq button,.cancelar{min-height:56px;border-radius:16px;border:2px solid var(--ink);background:var(--card);padding:6px 14px;font:800 1rem/1.15 var(--sans);box-shadow:0 4px 14px #0003}
+.esq #esqSim{flex:1 1 11rem;text-align:left;font-size:1.125rem}
+.esq small{display:block;font:600 1rem/1.25 var(--sans);color:var(--mute)}
+.esq #esqOutro{flex:0 1 6.5rem}
+.cancelar{display:block;width:100%;min-height:48px;margin-bottom:10px}
+@container (max-width:19rem){.bater{gap:10px;padding:8px 14px}.bater b{font-size:1.25rem}.esq #esqOutro{flex-grow:1}}
+@container (max-width:13rem){.bater svg,.bater:not(.arm,.feito) small{display:none}}
+
+/* ---------- convite (um por vez) ---------- */
+.conv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;margin-top:10px;background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:14px 16px}
+.conv b{font:800 1.125rem/1.25 var(--sans);text-wrap:balance}
+.conv p{grid-column:2;margin:0;font:600 1rem/1.35 var(--sans);color:var(--mute);text-wrap:pretty}
+.conv ol{grid-column:1/-1;list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px;counter-reset:p}
+.conv li{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;font:600 1.0625rem/1.3 var(--sans);counter-increment:p}
+.conv li::before{content:counter(p);min-width:1.75em;height:1.75em;border-radius:50%;background:var(--punch);color:var(--punch-ink);display:grid;place-items:center;font:800 1.25rem/1 var(--cond)}
+.conv div{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.conv button{flex:1 1 auto;min-height:48px;border-radius:12px;border:2px solid var(--ink);background:transparent;font:800 1rem/1.15 var(--sans);padding:6px 12px}
+.conv button:first-child{background:var(--ink);color:var(--card)}
+@container (max-width:13rem){.av,.conv{grid-template-columns:1fr;padding:12px}.av p,.conv p{grid-column:1}}
 
 /* ---------- cartão do dia ---------- */
 .cartao{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:4px 14px 12px;position:relative}
 .cartao::before{content:"";position:absolute;left:18px;right:18px;top:-1px;height:2px;background:repeating-linear-gradient(90deg,var(--bg) 0 6px,transparent 6px 12px)}
-.chead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:10px 2px 6px;border-bottom:2px solid var(--ink)}
-.chead h2{margin:0;font:800 20px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase}
-.chead span{font:700 14px/1 var(--sans);color:var(--mute);white-space:nowrap}
-.tl{list-style:none;margin:0;padding:6px 0 0}
-.pt{display:grid;grid-template-columns:26px minmax(0,1fr) auto;column-gap:10px;align-items:center;min-height:64px;position:relative}
-.node{grid-row:1;width:26px;height:26px;border-radius:50%;border:3px solid var(--line);background:var(--card);display:grid;place-items:center;position:relative;z-index:1}
+.cartao h2{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;margin:0;padding:10px 2px 8px;border-bottom:2px solid var(--ink);font:800 1.25rem/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;outline-offset:4px}
+.cartao h2 span{font:700 1rem/1 var(--sans);letter-spacing:0;text-transform:none;color:var(--mute)}
+.tl{list-style:none;margin:0;padding:10px 0 0}
+.pt{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:2px 10px;align-items:center;position:relative}
+.node{grid-row:1/3;width:26px;height:26px;border-radius:50%;border:3px solid var(--line);background:var(--card);display:grid;place-items:center;position:relative;z-index:1}
+.node svg{width:14px;height:14px}
 .pt.done .node{background:var(--ink);border-color:var(--ink);color:var(--card)}
-.pt.next .node{border-color:var(--punch);background:var(--punch);box-shadow:0 0 0 5px color-mix(in srgb,var(--punch) 30%,transparent)}
+.pt.next .node{border-color:var(--punch);background:var(--punch);box-shadow:0 0 0 5px #ffc53d4d}
 .pt.auto .node{border-style:dashed;border-color:var(--mute)}
-.pmid{display:flex;flex-direction:column;gap:0}
-.pmid label{font:700 13px/1.2 var(--sans);text-transform:uppercase;letter-spacing:.05em;color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}
-.pt.next .pmid label{color:var(--ink)}
-.tag{font:700 11px/1.4 var(--sans);letter-spacing:.04em;padding:0 6px;border-radius:6px;background:var(--card2);color:var(--mute)}
-.tag.nx{background:var(--punch);color:var(--punch-ink)}
-.pmid input{appearance:none;-webkit-appearance:none;border:0;border-bottom:2px solid transparent;background:transparent;font:800 32px/1.05 var(--cond);font-variant-numeric:tabular-nums;padding:0;min-height:44px;width:100%;max-width:168px;color:var(--ink);border-radius:0}
-.pmid input:focus{border-bottom-color:var(--focus);outline:0}
-.pmid input::-webkit-calendar-picker-indicator{opacity:.55;cursor:pointer;margin-left:2px}
-.pt.vazio .pmid input{color:var(--mute);opacity:.6}
-.pt.auto .pmid input{color:var(--mute);opacity:1}
-.pbt{display:flex;gap:4px}
-.ag{min-height:44px;min-width:76px;border-radius:12px;border:2px solid var(--ink);background:transparent;font:800 15px/1 var(--sans);padding:0 12px;color:var(--ink)}
-.pt.next .ag{background:var(--ink);color:var(--card)}
-.ag:disabled{opacity:.35;border-style:dashed}
-.ag.arm{background:var(--a-bad)!important;border-color:var(--a-bad);color:#fff!important}
-.cl{width:44px;height:44px;border-radius:12px;border:0;background:transparent;color:var(--mute);display:grid;place-items:center}
-.cl:active{background:var(--card2)}
-.seg{display:grid;grid-template-columns:26px minmax(0,1fr);column-gap:10px;min-height:30px;align-items:center}
-.seg::before{content:"";justify-self:center;width:3px;height:100%;min-height:30px;background:var(--line);border-radius:2px}
+.lab{grid-column:2/4;font:700 1rem/1.25 var(--sans);color:var(--mute);display:flex;gap:2px 8px;flex-wrap:wrap;align-items:center}
+.pt.next .lab{color:var(--ink)}
+.tag{font:700 .875rem/1.4 var(--sans);padding:0 7px;border-radius:7px;background:var(--card2);color:var(--mute)}
+.tag.nx,.tag.ft{background:var(--punch);color:var(--punch-ink)}
+.hora-t{grid-column:2;font:800 2rem/1.1 var(--cond);font-variant-numeric:tabular-nums}
+.pt.vazio .hora-t,.pt.auto .hora-t{color:var(--mute)}
+.pbt{grid-column:3;display:flex;flex-wrap:wrap;gap:8px}
+.pt.next .pbt{grid-column:2/4;margin-top:4px}
+.ag,.cor{min-height:48px;border-radius:14px;border:2px solid var(--ctl);background:transparent;font:700 1rem/1.1 var(--sans);padding:4px 14px;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px}
+.ag{min-width:84px;border-color:var(--ink);background:var(--ink);color:var(--card);font-weight:800}
+.ag:disabled{opacity:.35}
+.ag.arm{background:var(--a-bad);border-color:var(--a-bad);color:#fff}
+.cor:active{background:var(--card2)}
+.pt:has(.cor){cursor:pointer}
+@container (max-width:15rem){.pt .hora-t,.pt .pbt{grid-column:2/4}}
+.seg{display:grid;grid-template-columns:26px minmax(0,1fr);column-gap:10px;min-height:32px;align-items:center}
+.seg::before{content:"";justify-self:center;width:3px;height:100%;min-height:32px;background:var(--line);border-radius:2px}
 .seg.on::before{background:var(--ink)}
 .seg.bad::before{background:var(--t-bad)}
-.seg span{font:700 14px/1.2 var(--sans);color:var(--mute);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.seg span b{font-weight:800;color:var(--ink)}
-.seg.bad span,.seg.bad span b{color:var(--t-bad)}
-.seg.ok span b{color:var(--t-ok)}
-.tot{margin-top:8px;border-top:2px dashed var(--line);padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.tot span{font:700 14px/1.2 var(--sans);color:var(--mute)}
-.tot b{font:800 26px/1 var(--cond);font-variant-numeric:tabular-nums}
-.pill{display:inline-flex;align-items:center;gap:5px;font:800 13px/1 var(--sans);padding:6px 10px;border-radius:999px;white-space:nowrap}
+.seg span{font:600 1rem/1.25 var(--sans);color:var(--mute);display:flex;align-items:center;gap:0 6px;flex-wrap:wrap}
+.seg b{font-weight:800;color:var(--ink)}
+.seg.bad span,.seg.bad b{color:var(--t-bad)}
+.seg.ok b{color:var(--t-ok)}
+.tot{margin-top:10px;border-top:2px dashed var(--line);padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.tot>span{font:700 1rem/1.3 var(--sans);color:var(--mute)}
+.tot>span>b{font:800 1.625rem/1 var(--cond);font-variant-numeric:tabular-nums;color:var(--ink)}
+.tot .conf{flex-basis:100%;margin:0}
+.pills{display:flex;flex-wrap:wrap;gap:4px}
+.pill{display:inline-flex;align-items:center;gap:5px;font:800 .875rem/1.1 var(--sans);padding:5px 10px;border-radius:14px}
 .pill.ok{background:var(--a-ok);color:#fff}
 .pill.bad{background:var(--a-bad);color:#fff}
 .pill.warn{background:var(--a-warn);color:#1a1400}
 .pill.open{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
-.lnk{border:0;background:transparent;color:var(--t-bad);font:700 14px/1 var(--sans);text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 4px}
-.lnk.arm{color:#fff;background:var(--a-bad);border-radius:10px;text-decoration:none;padding:0 12px}
+.lnk{border:0;background:transparent;color:var(--t-bad);font:700 1rem/1.2 var(--sans);text-align:left;text-decoration:underline;text-underline-offset:3px;min-height:48px;padding:4px 2px}
 
 /* ---------- histórico ---------- */
-.sec{margin-top:22px}
-.sec h2{margin:0 2px 8px;font:800 20px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase}
-.hl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.hd{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px 10px 0;min-height:60px;overflow:hidden}
+.sec{margin-top:24px}
+.sec h2{margin:0 2px 8px;font:800 1.25rem/1 var(--cond);letter-spacing:.06em;text-transform:uppercase}
+.hl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hd{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px 12px 20px;position:relative;overflow:hidden}
 .hd:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-.hd .bar{grid-row:1/3;align-self:stretch;margin:-10px 0;background:var(--line)}
-.hd.ok .bar{background:var(--a-ok)}.hd.bad .bar{background:var(--a-bad)}.hd.warn .bar{background:var(--a-warn)}.hd.open .bar{background:var(--mute)}
-.hd .dd{font:800 18px/1.1 var(--cond);letter-spacing:.02em;text-transform:uppercase}
-.hd .dd small{font:600 14px/1 var(--sans);text-transform:none;color:var(--mute);margin-left:4px;letter-spacing:0}
-.hd .hh{grid-column:2/4;font:600 15px/1.2 var(--sans);color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hd .hh b{color:var(--ink);font-weight:700}
-.hd .hh .x{color:var(--t-bad);font-weight:800}
-.hd .pills{grid-row:1;grid-column:3;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
-.pills{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.hd::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--mute)}
+.hd.ok::before{background:var(--a-ok)}.hd.bad::before{background:var(--a-bad)}.hd.warn::before{background:var(--a-warn)}
+.hd .cab{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;font:600 1rem/1.2 var(--sans);color:var(--mute)}
+.hd .cab b{font-weight:800;color:var(--ink)}
+.hd .hs{display:grid;grid-template-columns:auto 1fr auto;gap:4px 22px;font:700 1.0625rem/1.25 var(--sans);font-variant-numeric:tabular-nums}
+.hd .hs small{display:block;font:600 .875rem/1.3 var(--sans);color:var(--mute)}
+.hd .hs span>span{white-space:nowrap}
+.hd .x{color:var(--t-bad);font-weight:800}
+.hd .f{color:var(--t-warn);font-weight:800;font-style:normal}
+@container (max-width:16rem){.hd .hs{grid-template-columns:1fr}.hd .hs small{display:inline}}
 .hd.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
-.vazio-h{color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:16px;text-align:center}
-.mais{margin-top:8px;width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;font-weight:700}
+.vazio-h{color:var(--mute);background:var(--card);border:1px dashed var(--ctl);border-radius:16px;padding:16px;text-align:center}
+.mais{margin-top:8px;width:100%;min-height:48px;border-radius:14px;border:1px solid var(--ctl);background:transparent;font-weight:700}
 
 /* ---------- ferramentas ---------- */
-.btw{width:100%;min-height:52px;border-radius:14px;border:2px solid var(--ink);background:var(--card);font:800 17px/1 var(--sans);display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px}
-.msg{min-height:1.4em;margin:8px 2px 0;font-weight:700;font-size:15px}
+.btw{width:100%;min-height:52px;border-radius:14px;border:2px solid var(--ink);background:var(--card);font:800 1.0625rem/1.15 var(--sans);display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 14px}
+.msg{margin:8px 2px 0;font-weight:700}
+.msg:empty{display:none}
 .msg.ok{color:var(--t-ok)}.msg.bad{color:var(--t-bad)}
-.note{font-size:13px;color:var(--mute);margin:18px 2px 0;line-height:1.45}
+.note{color:var(--mute);margin:18px 2px 0;line-height:1.4}
 
-/* ---------- botão de bater ---------- */
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 22%)}
-.dock .wrap{padding:0}
-.bater{width:100%;min-height:68px;border:0;border-radius:20px;background:var(--punch);color:var(--punch-ink);display:flex;align-items:center;gap:14px;padding:8px 18px;text-align:left;box-shadow:0 6px 0 color-mix(in srgb,var(--punch) 55%,#000),0 10px 24px #0004;transition:transform .08s,box-shadow .08s}
-.bater:active{transform:translateY(4px);box-shadow:0 2px 0 color-mix(in srgb,var(--punch) 55%,#000),0 4px 10px #0003}
-.bater .tx{flex:1;display:flex;flex-direction:column}
-.bater b{font:800 22px/1.1 var(--sans)}
-.bater small{font:700 14px/1.25 var(--sans);opacity:.85}
-.bater .hr{font:800 30px/1 var(--cond);font-variant-numeric:tabular-nums}
-.bater.hoje{background:#1d4ed8;color:#fff;box-shadow:0 6px 0 #142f8a,0 10px 24px #0004}
-.bater.arm{background:var(--a-bad);color:#fff;box-shadow:0 6px 0 #7a1510,0 10px 24px #0004}
-.dock[hidden]{display:none}
-@media (max-width:359px){.bater{gap:10px;padding:8px 14px}.bater b{font-size:19px}.bater .hr{font-size:26px}}
+/* ---------- desfazer: longe do botão de bater e abaixo do topo, para Ajustes e as setas continuarem livres ---------- */
+.toast{position:fixed;left:8px;right:8px;top:calc(var(--alto,64px) + 2px);z-index:40;max-width:30rem;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:18px;padding:3px 3px 3px 16px;display:none;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;min-height:54px;font:700 1rem/1.25 var(--sans);box-shadow:0 0 0 1px #fff6,0 8px 24px #0005}   /* o contorno separa o recado escuro do visor escuro */
+.toast.on{display:flex;animation:desce .18s ease-out}
+@keyframes desce{from{transform:translateY(-12px);opacity:0}}
+.toast span{flex:1 1 8rem}
+.toast button{flex:none;min-height:48px;border:0;border-radius:13px;background:var(--punch);color:var(--punch-ink);font-weight:800;padding:0 16px;display:flex;align-items:center;gap:6px}
 
-/* ---------- toast ---------- */
-.toast{position:fixed;left:12px;right:12px;bottom:calc(98px + env(safe-area-inset-bottom));z-index:40;max-width:456px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:6px 6px 6px 16px;display:none;align-items:center;justify-content:space-between;gap:10px;font-weight:700;box-shadow:0 8px 24px #0005}
-body.semdock .toast{bottom:calc(16px + env(safe-area-inset-bottom))}
-.toast.on{display:flex}
-.toast button{flex:none;min-height:44px;border:0;border-radius:12px;background:var(--punch);color:var(--punch-ink);font-weight:800;padding:0 14px;display:flex;align-items:center;gap:6px}
-
-/* ---------- ajustes (folha) ---------- */
+/* ---------- folhas (ajustes e horário) ---------- */
 .veu{position:fixed;inset:0;z-index:50;background:#000a;display:none;align-items:flex-end;justify-content:center}
 .veu.on{display:flex}
-.folha{background:var(--card);color:var(--ink);width:100%;max-width:480px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:6px 16px calc(20px + env(safe-area-inset-bottom))}
-.fh{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--card);padding:8px 0;z-index:1}
-.fh h2{margin:0;font:800 22px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase}
-.folha h3{font:800 16px/1.2 var(--sans);margin:18px 0 8px}
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.fl{display:block;font:700 13px/1.3 var(--sans);color:var(--mute)}
-.fl input,.fl textarea{display:block;width:100%;margin-top:4px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:800 22px/1 var(--cond);font-variant-numeric:tabular-nums}
-.fl textarea{font:14px/1.4 ui-monospace,monospace;min-height:88px;padding:10px}
-.fl input[type=file]{font:600 15px/1 var(--sans);padding:12px}
-.bts{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:800;width:100%;margin-top:8px;padding:0 12px}
-.bts.arm{background:var(--a-bad);color:#fff;border-color:var(--a-bad)}
+.folha{background:var(--card);color:var(--ink);width:100%;max-width:30rem;max-height:92vh;max-height:92dvh;overflow:auto;scroll-padding:4.5rem 0 8px;border-radius:24px 24px 0 0;padding:0 clamp(8px,4.4vw,16px) calc(20px + env(safe-area-inset-bottom));container-type:inline-size}
+.fh{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;background:var(--card);padding:10px 0 8px;z-index:1}
+.fh h2{margin:0;font:800 1.5rem/1.1 var(--cond);outline:0}
+@container (max-width:13rem){.fh{position:static}}   /* letra enorme: o título rola, para não cobrir a folha */
+.folha h3,.folha legend{font:800 1.125rem/1.25 var(--sans);margin:0 0 8px;padding:0}
+.folha h3{margin-top:20px}
+.folha fieldset{border:0;margin:18px 0 0;padding:0;min-width:0}
+.fl{display:block;font:600 1rem/1.3 var(--sans);color:var(--mute)}
+.fl input,.fl textarea,.st input{display:block;width:100%;margin-top:4px;min-height:48px;border-radius:12px;border:2px solid var(--ctl);background:var(--bg);color:var(--ink);padding:0 12px;font:800 1.5rem/1 var(--cond);font-variant-numeric:tabular-nums}
+.fl textarea{font:1rem/1.4 ui-monospace,monospace;min-height:88px;padding:10px}
+.fl input.hora{min-height:76px;font-size:min(3rem,22cqi);text-align:center}
+.folha [aria-invalid=true]{border-color:var(--t-bad)}
+.pas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
+.pas+.pas{margin-top:8px}
+.st{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;flex:0 1 13rem}
+.st input{margin:0;padding:0;text-align:center}
+.st button{min-height:48px;border-radius:24px;border:2px solid var(--ctl);background:var(--card2);font:800 1.5rem/1.2 var(--sans);padding:0}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ops{display:flex;flex-wrap:wrap;gap:8px}
+.op{position:relative;flex:1 1 auto;min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:2px solid var(--ctl);background:var(--card2);padding:4px 10px;font-weight:700;text-align:center;cursor:pointer}
+.op input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.op:has(:checked){background:var(--ink);border-color:var(--ink);color:var(--card)}
+.op:has(:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.bts{min-height:48px;border-radius:12px;border:2px solid var(--ctl);background:var(--card2);font-weight:800;line-height:1.2;width:100%;margin-top:8px;padding:6px 12px}
+.bts.forte{min-height:56px;margin-top:12px;background:var(--punch);color:var(--punch-ink);border-color:var(--punch);font-size:1.125rem}
+.bts.perigo{background:var(--a-bad);border-color:var(--a-bad);color:#fff}
+.bts.arq{display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.bts.arq:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.conf{margin-top:10px;border:2px solid var(--ink);border-radius:14px;padding:12px 14px}
+.conf p{margin:0;font-weight:700}
+.folha summary{min-height:48px;margin-top:12px;display:flex;align-items:center;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .folha .note{margin-top:8px}
-.sep{border:0;border-top:1px solid var(--line);margin:18px 0 0}
+.sep{border:0;border-top:1px solid var(--line);margin:20px 0 0}
+#horaApagar{display:block;margin:10px auto 0;text-align:center}
+
+/* ---------- o mais apertado: zoom de 200% em tela de 320, ou letra 3x ---------- */
+@container (max-width:170px) or (max-width:7.5rem){
+ .pt,.seg,.conv li{grid-template-columns:minmax(0,1fr)}
+ .node,.seg::before,.cor svg{display:none}
+ .pt .lab,.pt .hora-t,.pt .pbt,.pt.next .pbt{grid-column:1}
+ .ag,.cor{padding:4px 8px}
+ .hd .hs span>span{white-space:normal}
+ .st{grid-template-columns:1fr 1fr}.st input{grid-column:1/3;order:-1}
+ .bater b{font-size:1.125rem}.bater small{font-size:.875rem}}
 </style>
 </head>
 <body>
@@ -218,83 +294,142 @@ body.semdock .toast{bottom:calc(16px + env(safe-area-inset-bottom))}
  <symbol id="ic-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
  <symbol id="ic-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
  <symbol id="ic-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
- <symbol id="ic-cfg" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+ <symbol id="ic-baixo" viewBox="0 0 24 24"><path d="M4 8.5l8 8 8-8" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="ic-lapis" viewBox="0 0 24 24"><path d="M4 20l1.2-5L16.5 3.7a1.8 1.8 0 012.5 0l1.3 1.3a1.8 1.8 0 010 2.5L9 18.8 4 20zM14 6.5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="ic-cfg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9.3" stroke-width="3.4" stroke-dasharray="3.65 3.65" stroke-dashoffset="1.8"/><circle cx="12" cy="12" r="6.9" stroke-width="2.4"/><circle cx="12" cy="12" r="2.3" stroke-width="2"/></g></symbol>
  <symbol id="ic-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 5.5V5a1.5 1.5 0 00-1.5-1.5h-9A1.5 1.5 0 004 5v9a1.5 1.5 0 001.5 1.5H6" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
  <symbol id="ic-undo" viewBox="0 0 24 24"><path d="M9 7L4.5 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9a5 5 0 010 10h-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
  <symbol id="ic-in" viewBox="0 0 24 24"><path d="M10 7l5 5-5 5M15 12H3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 4h5a1 1 0 011 1v14a1 1 0 01-1 1h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+ <symbol id="ic-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2h-15l1.5-2z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 21.5h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+ <symbol id="ic-belloff" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2h-15l1.5-2z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 21.5h4M3.5 3.5l17 17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+ <symbol id="ic-down" viewBox="0 0 24 24"><path d="M12 3.5v11M7 10l5 5 5-5M4.5 20h15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
  <symbol id="ic-today" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
 </svg>
 
-<header class="top">
- <div class="wrap">
-  <div class="marca">Ponto<small id="regra">8h24 + 1h16</small></div>
-  <button class="ib" id="ant" aria-label="Dia anterior"><svg width="24" height="24"><use href="#ic-l"/></svg></button>
-  <label class="dchip"><span id="dlabel">Hoje</span><input type="date" id="dia" aria-label="Escolher dia"></label>
-  <button class="ib" id="prox" aria-label="Próximo dia"><svg width="24" height="24"><use href="#ic-r"/></svg></button>
-  <button class="ib" id="cfgBtn" aria-label="Ajustes: regra e backup"><svg width="24" height="24"><use href="#ic-cfg"/></svg></button>
- </div>
- <div class="outro" id="outro"><div class="wrap"><span><b id="outroDia">Qui 11/12</b>Você está vendo outro dia, não hoje</span></div></div>
+<header class="top" id="topo">
+ <div class="wrap"><div class="barra">
+  <h1 class="marca">Ponto<small id="regra">8h24 + 1h16</small></h1>
+  <div class="dias">
+   <button class="ib" id="ant" aria-label="Dia anterior"><svg aria-hidden="true"><use href="#ic-l"/></svg></button>
+   <label class="dchip"><span id="dlabel">Hoje</span><svg style="--s:14" aria-hidden="true"><use href="#ic-baixo"/></svg><input type="date" id="dia" aria-labelledby="dlabel"></label>
+   <button class="ib" id="prox" aria-label="Próximo dia"><svg aria-hidden="true"><use href="#ic-r"/></svg></button>
+  </div>
+  <button class="ib" id="cfgBtn"><svg aria-hidden="true"><use href="#ic-cfg"/></svg>Ajustes</button>
+ </div></div>
+ <div class="outro" id="outro"><div class="wrap"><p>Você está vendo <b id="outroDia">quinta, 11/12</b>, não hoje</p></div></div>
 </header>
 
-<main class="wrap">
- <section class="visor" id="visor" data-s="idle" aria-label="Situação do ponto">
-  <div class="vtop"><span class="kick"><i></i><span id="kick">Próximo ponto</span></span><span class="relo" id="relo">--:--</span></div>
-  <div class="vtit" id="vtit">Bata a entrada</div>
-  <div class="big" id="big">--:--</div>
-  <div class="vsub" id="vsub"></div>
-  <div class="meter" id="meterBox" role="progressbar" aria-label="Progresso" aria-valuemin="0" aria-valuemax="100"><i id="meter"></i></div>
-  <div class="vfoot" id="vfoot"></div>
- </section>
+<main>
+ <div class="wrap">
+  <section class="visor" id="visor" data-s="idle" aria-label="Próximo ponto">
+   <div class="vtop"><span class="kick"><i></i><span id="kick">Próximo ponto</span></span><span class="relo" id="relo">--:--</span></div>
+   <div class="vtit" id="vtit" tabindex="-1">Bata a entrada</div>
+   <div class="big" id="big">--:--</div>
+   <div class="vsub" id="vsub"></div>
+   <div class="meter" id="meterBox" role="progressbar" aria-label="Horas do dia" aria-valuemin="0" aria-valuemax="100"><i id="meter"></i></div>
+   <div class="vfoot" id="vfoot"></div>
+   <button class="vlin" id="vlin" hidden></button>
+  </section>
 
- <section class="avisos" id="avisos" aria-label="Avisos"></section>
- <p class="sr" id="fala" aria-live="assertive" aria-atomic="true"></p>
+  <section class="avisos" id="avisos" aria-label="Avisos"></section>
+  <p class="sr" id="fala" aria-live="polite" aria-atomic="true"></p>
+ </div>
 
- <section class="cartao" aria-labelledby="ctit">
-  <div class="chead"><h2 id="ctit">Cartão do dia</h2><span id="cdata"></span></div>
-  <ol class="tl" id="tl"></ol>
-  <div class="tot" id="tot"></div>
- </section>
+ <div class="dock" id="dock"><div class="wrap">
+  <div class="esq" id="esq" hidden><button id="esqSim"></button><button id="esqOutro">Outro horário</button></div>
+  <button class="cancelar" id="cancelar" hidden>Cancelar</button>
+  <button class="bater" id="bater"><svg style="--s:30" aria-hidden="true"><use href="#ic-in"/></svg><span><b id="bLab">Cheguei: bater entrada</b><small id="bSub"></small></span></button>
+ </div></div>
 
- <section class="sec" aria-labelledby="htit">
-  <h2 id="htit">Últimos dias</h2>
-  <ul class="hl" id="hl"></ul>
-  <button class="mais" id="mais" hidden>Ver mais dias</button>
- </section>
+ <div class="wrap">
+  <section class="conv" id="convite" aria-label="Sugestão" hidden></section>
 
- <section class="sec">
-  <button class="btw" id="copiar"><svg width="22" height="22"><use href="#ic-copy"/></svg>Copiar para a planilha</button>
-  <p class="msg" id="msg" role="status"></p>
- </section>
- <p class="note">Controle pessoal: não substitui o ponto oficial da empresa. Os dados ficam só neste celular. Faça backup em Ajustes de vez em quando.</p>
+  <section class="cartao" aria-labelledby="ctit">
+   <h2 id="ctit" tabindex="-1">Cartão do dia <span id="cdata"></span></h2>
+   <ol class="tl" id="tl"></ol>
+   <div class="tot" id="tot"></div>
+  </section>
+
+  <section class="sec" aria-labelledby="htit">
+   <h2 id="htit">Últimos dias</h2>
+   <ul class="hl" id="hl"></ul>
+   <button class="mais" id="mais" hidden>Ver mais dias</button>
+  </section>
+
+  <section class="sec">
+   <button class="btw" id="copiar"><svg style="--s:22" aria-hidden="true"><use href="#ic-copy"/></svg>Copiar para a planilha</button>
+   <p class="msg" id="msg" role="status"></p>
+  </section>
+  <p class="note">Este app é só seu e não substitui o ponto da empresa. Os horários ficam só neste celular. De vez em quando, salve uma cópia em Ajustes.</p>
+ </div>
 </main>
 
-<div class="dock" id="dock"><div class="wrap"><button class="bater" id="bater"><svg width="30" height="30"><use href="#ic-in"/></svg><span class="tx"><b id="bLab">Bater entrada</b><small id="bSub">toque para marcar</small></span><span class="hr" id="bHr"></span></button></div></div>
-
-<div class="toast" id="toast" role="status"><span id="toastTxt"></span><button id="desfazer"><svg width="18" height="18"><use href="#ic-undo"/></svg>Desfazer</button></div>
+<div class="toast" id="toast" role="status"><span id="toastTxt"></span><button id="desfazer"><svg style="--s:18" aria-hidden="true"><use href="#ic-undo"/></svg>Desfazer</button></div>
 
 <div class="veu" id="veu">
- <div class="folha" role="dialog" aria-modal="true" aria-labelledby="ftit" id="folha">
-  <div class="fh"><h2 id="ftit">Ajustes</h2><button class="ib" id="fechar" aria-label="Fechar ajustes"><svg width="24" height="24"><use href="#ic-x"/></svg></button></div>
-  <h3>Regra da escala</h3>
-  <div class="grid2">
-   <label class="fl">Jornada (h:min)<input id="jor" inputmode="decimal" autocomplete="off" placeholder="8:24"></label>
-   <label class="fl">Intervalo (h:min)<input id="int" inputmode="decimal" autocomplete="off" placeholder="1:16"></label>
+ <div class="folha" role="dialog" aria-modal="true" aria-labelledby="ftit">
+  <div class="fh"><h2 id="ftit" tabindex="-1">Ajustes</h2><button class="ib" id="fechar"><svg style="--s:22" aria-hidden="true"><use href="#ic-x"/></svg>Fechar</button></div>
+  <div id="horario"></div>
+  <button class="bts forte" id="horSalvar">Salvar meu horário</button>
+  <p class="msg" id="horMsg" role="status"></p>
+  <p class="note">Vale de hoje em diante. Os dias passados ficam como estavam.</p>
+  <div id="lemBox">
+   <hr class="sep">
+   <h3 id="lemTit" tabindex="-1">Lembretes</h3>
+   <p class="note" id="lemTxt" role="status"></p>
+   <button class="bts" id="lemLigar">Ligar lembretes</button>
+   <button class="bts" id="lemTestar">Testar lembrete</button>
+   <button class="bts" id="lemDesligar">Desligar lembretes</button>
+   <p class="msg" id="lemMsg" role="status"></p>
   </div>
-  <p class="note">Vale para hoje e os próximos dias. Os dias já salvos mantêm a regra que tinham.</p>
-  <button class="bts" id="todos">Aplicar a regra a todos os dias salvos</button>
   <hr class="sep">
-  <h3>Backup</h3>
-  <button class="bts" id="bkCopiar">Copiar backup</button>
-  <label class="fl" style="margin-top:12px">Restaurar: cole o backup aqui<textarea id="bkTxt" spellcheck="false"></textarea></label>
-  <label class="fl" style="margin-top:8px">ou escolha o arquivo<input type="file" id="bkArq" accept=".json,.txt,application/json,text/plain"></label>
-  <button class="bts" id="bkRest">Restaurar backup</button>
-  <p class="msg" id="fmsg" role="status"></p>
+  <div id="visual"></div>
+  <hr class="sep">
+  <h3>Cópia dos meus dados</h3>
+  <p class="note" id="bkUlt"></p>
+  <button class="bts" id="bkEnviar">Enviar uma cópia (WhatsApp, Drive…)</button>
+  <button class="bts" id="bkBaixar">Salvar uma cópia neste celular</button>
+  <button class="bts" id="bkBruto" hidden>Salvar os dados que não abriram</button>
+  <h3>Trazer meus dados de volta</h3>
+  <label class="bts arq">Escolher o arquivo da cópia<input class="sr" type="file" id="bkArq" accept=".txt,.json,text/plain,application/json"></label>
+  <p class="msg" id="bkMsg" role="status"></p>
+  <div class="conf" id="bkConf" hidden><p id="bkQtd"></p><button class="bts forte" id="bkRest">Trazer de volta</button><button class="bts" id="bkNao">Cancelar</button></div>
+  <div id="insBox" hidden>
+   <hr class="sep">
+   <h3>Instalar</h3>
+   <button class="bts" id="instalar">Colocar o Ponto na tela inicial</button>
+  </div>
+  <hr class="sep">
+  <details id="avancado"><summary>Opções avançadas</summary>
+   <h3>Mudar os dias antigos</h3>
+   <p class="note">Faz todos os dias já salvos usarem o seu horário de agora.</p>
+   <button class="bts" id="todos">Usar meu horário em todos os dias</button>
+   <h3>Cópia em texto</h3>
+   <button class="bts" id="bkCopiar">Copiar meus dados como texto</button>
+   <label class="fl" style="margin-top:12px">Cole aqui o texto da cópia<textarea id="bkTxt" spellcheck="false"></textarea></label>
+   <button class="bts" id="bkLer">Conferir o texto colado</button>
+   <p class="msg" id="txMsg" role="status"></p>
+  </details>
+ </div>
+</div>
+
+<div class="veu" id="veuHora">
+ <div class="folha" role="dialog" aria-modal="true" aria-labelledby="horaTit">
+  <div class="fh"><h2 id="horaTit">Que horas foi?</h2><button class="ib" id="horaX"><svg style="--s:22" aria-hidden="true"><use href="#ic-x"/></svg>Fechar</button></div>
+  <label class="fl">Toque na hora para mudar<input class="hora" type="time" id="horaCampo" aria-describedby="horaMsg"></label>
+  <div class="dois"><button class="bts" data-min="-1">−1 min</button><button class="bts" data-min="1">+1 min</button></div>
+  <p class="msg bad" id="horaMsg" role="alert"></p>
+  <button class="bts forte" id="horaSalvar">Salvar</button>
+  <button class="lnk" id="horaApagar">Apagar este ponto</button>
  </div>
 </div>
 
 <script>
 {
-const K='ponto824_v1';
+const VERSAO='2027-01-01.1';                          // igual à do sw.js: mude as DUAS a cada publicação
+const K='ponto824_v1',KBRUTO='ponto824_v1_bruto',KUI='ponto824_ui';
+const QUADRO=window.top!==window;                     // dentro do claude.ai: sem service worker, download nem compartilhar
+const SW=(()=>{try{return!QUADRO&&navigator.serviceWorker||null}catch(e){return null}})();
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -303,305 +438,659 @@ const dt=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const addD=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
 const br=s=>s.split('-').reverse().join('/');
 const dm=s=>br(s).slice(0,5);
-const m=t=>{if(!t)return null;const[a,b]=t.split(':').map(Number);return a*60+b};
+const m=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
 const hm=n=>{n=((n%1440)+1440)%1440;return pad(Math.floor(n/60))+':'+pad(n%60)};
-const durP=s=>{s=String(s||'').trim().replace(/[hH.,]/,':').replace('−','-');const neg=s.startsWith('-');s=s.replace('-','');const p=s.match(/^(\d{1,3})(?::(\d{1,2}))?$/);if(!p)return null;const v=+p[1]*60+(+(p[2]||0));return neg?-v:v};
+const durP=s=>{const p=String(s||'').trim().replace(/[hH.,]/,':').match(/^(\d{1,3})(?::(\d{1,2}))?$/);return p?+p[1]*60+ +(p[2]||0):null};
 const durF=n=>(n<0?'-':'')+Math.floor(Math.abs(n)/60)+':'+pad(Math.abs(n)%60);
 const hh=n=>{n=Math.abs(n);return Math.floor(n/60)+'h'+pad(n%60)};           // 8h24
 const dur=n=>{n=Math.abs(n);return n<60?n+'\u00a0min':hh(n)};                         // 18 min | 1h16
+const faltam=n=>(n===1?'Falta ':'Faltam ')+dur(n),faltaram=n=>(n===1?'Faltou ':'Faltaram ')+dur(n);
+const dataOk=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&iso(dt(s))===s;
 const DS=['dom','seg','ter','qua','qui','sex','sáb'];
 const F=[['ent','Entrada'],['sai','Saída para intervalo'],['vol','Volta do intervalo'],['fim','Saída (fim do dia)']];
 const NOME=Object.fromEntries(F);
-const ic=(id,s=22)=>`<svg width="${s}" height="${s}" aria-hidden="true"><use href="#ic-${id}"/></svg>`;
+const CURTO={ent:'entrada',sai:'saída para intervalo',vol:'volta',fim:'saída'};
+const NOMEC={ent:'Entrada',sai:'Intervalo',vol:'Volta',fim:'Saída'};
+const diasDesde=s=>Math.round((dt(hoje())-dt(s))/864e5);
+const ic=(id,s=22)=>`<svg style="--s:${s}" aria-hidden="true"><use href="#ic-${id}"/></svg>`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- dados (formato v2, mesma chave) ---------- */
 let db={v:2,dias:{},jor:504,int:76,ini:0};
-let aviso='';
+let aviso=null;                                       // faixa vermelha fixa: problema para abrir ou guardar os dados
+const SEMGUARDA={t:'Este navegador não guarda os dados',d:'O que você marcar aqui some quando fechar.'};
+const CHEIO={t:'O que você marcou ainda não ficou salvo',d:'A memória do celular está cheia. Libere espaço e não feche o app: ele continua tentando salvar.'};
+// devolve {novo,perdeu}: os dados no formato v2 e se ficou algum ponto para trás. Dia sem nenhum ponto não entra
 function migra(s){
- const out={v:2,dias:{},jor:504,int:76,ini:0};
- const jj=typeof s.jor==='number'?s.jor:durP(s.jor),ii=typeof s.int==='number'?s.int:durP(s.int);
- if(jj!=null)out.jor=jj;if(ii!=null)out.int=ii;if(typeof s.ini==='number')out.ini=s.ini;
- for(const[d,r]of Object.entries(s.dias||{})){if(!/^\d{4}-\d\d-\d\d$/.test(d)||!r||typeof r!=='object')continue;
-  const n={jor:typeof r.jor==='number'?r.jor:out.jor,int:typeof r.int==='number'?r.int:out.int,tipo:'trab',src:r.src&&typeof r.src==='object'?r.src:{}};
-  for(const[k]of F)if(typeof r[k]==='string'&&/^\d\d:\d\d$/.test(r[k]))n[k]=r[k];
-  out.dias[d]=n}
- return out}
-try{const s=JSON.parse(localStorage.getItem(K));if(s&&typeof s==='object'&&s.dias)db=migra(s)}catch(e){aviso='Não consegui ler os dados salvos. Restaure um backup em Ajustes.'}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(db));agendar();agendarWeb();return true}catch(e){toast('Não foi possível salvar neste navegador. Faça backup.');return false}};
-try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ const novo={v:2,dias:{},jor:504,int:76,ini:typeof s.ini==='number'?s.ini:0};
+ const min=(x,de,ate,padrao)=>{const n=typeof x==='number'?x:durP(x);return Number.isInteger(n)&&n>=de&&n<=ate?n:padrao};      // a versão 1 guardava texto ("08:24")
+ const horario=(x,p)=>({jor:min(x.jor,60,960,p.jor),int:min(x.int,0,300,p.int)});
+ Object.assign(novo,horario(s,novo));let perdeu=s.v>2;
+ for(const[d,r]of Object.entries(s.dias)){if(!dataOk(d)||!r||typeof r!=='object'){perdeu=true;continue}
+  const n={...horario(r,novo),tipo:'trab',src:r.src&&typeof r.src==='object'?r.src:{}};let vazio=true;
+  for(const[k]of F)if(r[k]){if(typeof r[k]==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(r[k])){n[k]=r[k];vazio=false}else perdeu=true}
+  if(!vazio)novo.dias[d]=n}
+ return{novo,perdeu}}
+// o que não abriu vai para KBRUTO antes de qualquer gravação por cima; se não couber, save() não grava
+let bruto=null,visto=null;                            // bruto: texto ainda não guardado; visto: o último texto lido ou gravado por esta janela
+function guardaBruto(){if(!bruto)return;const a=localStorage.getItem(KBRUTO);if(!a||!a.includes(bruto))localStorage.setItem(KBRUTO,a?a+'\n'+bruto:bruto);bruto=null}
+function carregar(){
+ let raw;try{raw=localStorage.getItem(K)}catch(e){aviso=SEMGUARDA;return}
+ if(!raw)return;
+ visto=raw;aviso=null;
+ try{const s=JSON.parse(raw);if(!s.dias||typeof s.dias!=='object')throw 0;const{novo,perdeu}=migra(s);db=novo;
+  if(perdeu){bruto=raw;aviso={t:'Uma parte dos dados não abriu',d:'Ela continua guardada neste celular. Em Ajustes, dá para salvar uma cópia dela.'}}}
+ catch(e){bruto=raw;aviso={t:'Não consegui abrir os dados salvos',d:'Eles continuam guardados neste celular. Em Ajustes, traga de volta a sua última cópia.'}}
+ try{guardaBruto()}catch(e){}}
+carregar();
+function save(){
+ try{guardaBruto();const t=JSON.stringify(db);localStorage.setItem(K,t);visto=t;if(aviso===CHEIO)aviso=null}
+ catch(e){if(aviso!==SEMGUARDA)aviso=CHEIO;return false}
+ agendarWeb();return true}
+// preferências da interface (nunca dentro do db): copia, conv e convDia guardam datas AAAA-MM-DD; letra e tema, a escolha de Ajustes;
+// calado: desligou os lembretes; avisou: último lembrete que saiu
+let ui={conv:{}};
+function lerUI(){try{const u=JSON.parse(localStorage.getItem(KUI));if(u&&typeof u==='object')ui={...u,conv:{...u.conv},copia:dataOk(u.copia)?u.copia:undefined}}catch(e){}}
+lerUI();
+// relê antes de mudar: outra janela do Ponto pode ter gravado outra preferência
+const pref=muda=>{lerUI();muda(ui);try{localStorage.setItem(KUI,JSON.stringify(ui))}catch(e){}};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 
 let dia=hoje(),hojeAbriu=dia,nHist=10;
 const r0=()=>db.dias[dia]||{};
 const reg=()=>db.dias[dia]||(db.dias[dia]={jor:db.jor,int:db.int,tipo:'trab',src:{}});
 const tem=r=>r&&(r.ent||r.sai||r.vol||r.fim);
+const diasComPonto=()=>Object.keys(db.dias).sort();
 const agoraMin=()=>{const a=new Date();return a.getHours()*60+a.getMinutes()};
 
-/* ---------- cálculo (lógica da versão anterior, avisos estruturados) ---------- */
+/* ---------- cálculo ---------- */
 function calc(r,d){
  const jor=r.jor??db.jor,int=r.int??db.int,al=[];
- let last=null;const fix=t=>{if(t==null)return null;if(last!=null)while(t<last)t+=1440;last=t;return t};
- const e=fix(m(r.ent)),s=fix(m(r.sai));let v,vAuto=false;
- if(r.vol)v=fix(m(r.vol));else if(s!=null){v=s+int;vAuto=true;last=v}else v=null;
- const f=fix(m(r.fim));
+ const ja=d?diasDesde(d)*1440+agoraMin():null;         // agora, em minutos contados da 0h do dia d
+ const corrige=k=>[{t:'Corrigir a '+CURTO[k],f:'outro',k}];
+ // t: cada ponto marcado, em minutos contados da 0h do dia; hora menor que a do ponto anterior é do dia seguinte. ult: o último deles
+ const t={};let ult=null;
+ for(const[k]of F)if(r[k]){let x=m(r[k]);while(ult!=null&&x<ult)x+=1440;t[k]=ult=x}
+ const e=t.ent??null,s=t.sai??null,f=t.fim??null,vAuto=s!=null&&!r.vol;
+ const v=vAuto?(f!=null?Math.min(s+int,f):s+int):t.vol??null;      // sem a volta, vale a esperada (ou a saída, se foi embora antes)
  const inter=(s!=null&&v!=null)?v-s:null;
  let ruim=false;
- if(inter!=null&&inter>300){ruim=true;al.push({l:'bad',s:'Horário errado',t:'A volta está antes da saída para o intervalo?',d:'Confira os horários do intervalo no cartão.'})}
- if(e!=null&&f!=null&&f-e>1200){ruim=true;al.push({l:'bad',s:'Horário errado',t:'A saída está antes da entrada?',d:'Confira a entrada e a saída no cartão.'})}
- if(!ruim&&e!=null&&s==null&&f!=null){al.push({l:'warn',s:'Sem intervalo',t:'Intervalo não marcado',d:'Marque a saída e a volta do intervalo, ou a carga fica errada.'})}
- const prev=(e!=null&&!ruim)?e+jor+(inter??int):null;
+ if(inter!=null&&inter>300){ruim=true;al.push({l:'bad',s:'Tem horário errado',t:r.vol>r.sai?'Intervalo de '+hh(inter)+'. A volta está certa?':'A volta está antes da saída para o intervalo?',d:'Confira os horários do intervalo.',bt:corrige('vol')})}
+ // mais de 20h do primeiro ao último ponto não cabe num dia de trabalho: algum está fora de ordem
+ const ks=Object.keys(t);
+ if(!ruim&&ks.length&&ult-t[ks[0]]>1200){ruim=true;const i=ks.findIndex((k,i)=>i&&r[k]<r[ks[i-1]]),a=ks[i>0?i-1:0],b=ks[i>0?i:ks.length-1];
+  al.push({l:'bad',s:'Tem horário errado',t:i>0?'A '+CURTO[b]+' está antes da '+CURTO[a]+'?':'São mais de 20h da '+CURTO[a]+' até a '+CURTO[b]+'?',d:'Confira os dois horários.',bt:[...corrige(a),...corrige(b)]})}
+ // foi embora, ou já passou da hora em que daria tempo de fazer o intervalo, e ele não foi marcado
+ const semInt=!ruim&&e!=null&&s==null&&!r.vol&&int>0&&(f!=null||ja!=null&&ja>e+jor);
+ if(semInt&&(f!=null||ja>=1440))al.push({l:'warn',s:'Sem intervalo',t:'Você não marcou o intervalo',d:'Sem ele, a conta do dia fica errada.',bt:[{t:'Marcar os horários do intervalo',f:'inter',k:'sai'}]});
+ const prev=(e!=null&&!ruim)?e+jor+(vAuto?int:inter??int):null;
  const trab=(e!=null&&f!=null&&!ruim)?f-e-(inter??0):null;
- let saldo=null,tol=false;
- if(trab!=null){saldo=trab-jor;if(Math.abs(saldo)<=10&&saldo!==0)tol=true}
- const conta=saldo==null?null:(tol?0:saldo);
- if(!ruim&&inter!=null&&!vAuto){
-  if(inter<int)al.push({l:'bad',k:'int',s:'Intervalo curto',t:'Intervalo de '+dur(inter)+' — faltaram '+dur(int-inter),d:'O intervalo da regra é '+hh(int)+'.'+(inter<60?' Menos de 1h também não é permitido.':'')});
-  else if(inter>120)al.push({l:'bad',k:'int',s:'Intervalo > 2h',t:'Intervalo de '+hh(inter)+' — passou de 2h',d:'O máximo é 2h.'});
- }
+ const saldo=trab!=null?trab-jor:null;
+ // ponto que ficou sem marcar (dia fechado ou que já passou). É a ÚNICA decisão: visor, faixa, cartão e histórico só leem c.falta (a planilha leva só o que foi marcado)
+ const falta=[],esp={vol:vAuto&&v!==f?v:null,fim:f==null&&prev!=null&&prev>=(v??s??e)?prev:null};  // esp: hora esperada de cada ponto
+ const passou=f!=null||ja>=1440;
+ if(!ruim&&e==null){if(passou&&tem(r))falta.push('ent')}
+ else if(!ruim){if(s==null&&r.vol)falta.push('sai');if(vAuto&&passou)falta.push('vol');if(f==null&&passou)falta.push('fim')}
+ falta.forEach((k,i)=>{const h=esp[k]!=null&&ja!=null&&esp[k]<=ja?hm(esp[k]):'';
+  al.push({l:'warn',k,s:'Falta a '+CURTO[k],t:'Você não marcou a '+CURTO[k]+(h&&!i?'. Foi às '+h+'?':''),d:f==null?'':k==='vol'?'A conta usou '+dur(inter)+' de intervalo.':k==='sai'?'Sem ela, a conta do dia fica errada.':'',
+   bt:i?null:h?[{t:'Sim, foi '+h,f:'sim',k,h},{t:'Outro horário',f:'outro',k,h}]:[{t:'Marcar horário',f:'outro',k,h}]})});
+ // curto: minutos que faltaram no intervalo; longo: passou do máximo (2h, ou o combinado, se for maior)
+ const max=Math.max(120,int),maxT=max>120?hh(max):'2h',real=!ruim&&!vAuto?inter:null,curto=real!=null&&real<int?int-real:0,longo=real>max;
+ if(curto)al.push({l:'bad',s:'Intervalo curto',r:'Intervalo curto, '+faltaram(curto).toLowerCase(),t:'Intervalo de '+dur(inter)+'. '+faltaram(curto),d:'O seu intervalo é de '+hh(int)+'.'+(inter<60?' Menos de 1h não pode.':''),bt:corrige('vol')});
+ if(longo)al.push({l:'bad',s:'Intervalo passou de '+maxT,t:'Intervalo de '+hh(inter)+'. Passou de '+maxT,d:'O máximo é '+maxT+'.',bt:corrige('vol')});
  if(trab!=null){
-  if(saldo<0)al.push({l:'bad',k:'car',s:'Faltou '+dur(-saldo),t:'Faltaram '+dur(-saldo)+' para completar '+hh(jor),d:'Saída às '+hm(f)+', antes da prevista ('+hm(prev)+'). Trabalhado: '+hh(trab)+'.'+(tol?' Está dentro da tolerância de 10 min, mas a carga não fechou.':'')});
-  else if(saldo>120)al.push({l:'warn',k:'car',s:'+'+dur(saldo)+' extra',t:'Passou '+dur(saldo)+' da carga de '+hh(jor),d:'Mais de 2h extras no dia.'});
-  else al.push({l:'ok',k:'car',s:saldo>0?'OK +'+dur(saldo):'OK',t:'Carga de '+hh(jor)+' completa'+(saldo>0?' · passou '+dur(saldo):''),d:'Trabalhado: '+hh(trab)+'. Saída às '+hm(f)+'.'});
+  if(saldo<0)al.push({l:'bad',s:faltaram(-saldo),t:faltaram(-saldo)+' para completar '+hh(jor),d:'Você saiu às '+hm(f)+'. A hora certa era '+hm(prev)+'.'+(saldo>=-10?' São 10 min ou menos, mas o dia não ficou completo.':''),bt:corrige('fim')});
+  else if(saldo>120)al.push({l:'warn',s:dur(saldo)+' a mais',t:'Passou '+dur(saldo)+' das '+hh(jor)+' do dia',d:'São mais de 2h além do seu horário.'});
+  else if(!falta.length&&!semInt)al.push({l:'ok',s:'Completo'+(saldo>0?', '+dur(saldo)+' a mais':''),t:'Você completou as '+hh(jor)+' do dia',d:saldo>0?'Trabalhou '+hh(trab)+', '+dur(saldo)+' a mais.':''});
  }
- if(e!=null&&d){for(let i=1;i<=3;i++){const pd=addD(d,-i),pr=db.dias[pd];if(pr&&pr.fim&&pr.ent){const c=calc(pr,null);if(c.f!=null){const gap=i*1440+e-c.f;if(gap<660)al.push({l:'bad',s:'Descanso < 11h',t:'Descanso de '+hh(gap)+' desde a saída de '+dm(pd),d:'O mínimo entre um dia e outro é 11h. Faltaram '+dur(660-gap)+'.'})}break}}}
- return{e,s,v,f,vAuto,inter,prev,trab,saldo,conta,tol,al,ruim,jor,int}}
+ if(e!=null&&d){for(let i=1;i<=3;i++){const pd=addD(d,-i),pr=db.dias[pd];if(pr&&pr.fim&&pr.ent){const c=calc(pr,null);if(c.f!=null){const gap=i*1440+e-c.f;if(gap<660)al.push({l:'bad',k:'desc',s:'Pouco descanso',t:'Descanso de '+hh(gap)+' desde a saída de '+dm(pd),d:'O mínimo entre um dia e outro é 11h. '+faltaram(660-gap)+'.',bt:corrige('ent')})}break}}}
+ return{t,ult,e,s,v,f,vAuto,inter,curto,longo,max,maxT,prev,trab,saldo,al,ruim,semInt,jor,int,ja,falta,esp}}
 
 const ORD={bad:0,warn:1,ok:2};
 function status(d){
  const x=db.dias[d],c=calc(x,d);
  const al=c.al.slice().sort((a,b)=>ORD[a.l]-ORD[b.l]);
  const ps=al.filter(a=>a.l!=='ok').map(a=>({l:a.l,t:a.s}));
- if(!x.fim&&!c.ruim){if(d===hoje())ps.push({l:'open',t:'Em andamento'});else ps.push({l:'warn',t:'Sem saída'})}
- if(!ps.length){const ok=al.find(a=>a.l==='ok');ps.push(ok?{l:'ok',t:ok.s}:{l:'open',t:'—'})}
+ if(!x.fim&&!c.ruim&&d===hoje())ps.push({l:'open',t:'Em andamento'});
+ if(!ps.length){const ok=al.find(a=>a.l==='ok');ps.push(ok?{l:'ok',t:ok.s}:{l:'open',t:'Marcado'})}
  const l=ps.some(p=>p.l==='bad')?'bad':ps.some(p=>p.l==='warn')?'warn':ps[0].l;
- // tira repetidos (ex.: dois "Horário errado")
+ // tira repetidos
  const vis=new Set(),u=ps.filter(p=>!vis.has(p.t)&&vis.add(p.t));
- return{l,t:u.map(p=>p.t).join(', '),ps:u,c}}
+ return{l,ps:u,c}}
+// resultado do dia numa linha só: "8h24 completas" ou "intervalo curto, faltaram 11 min · faltaram 19 min"
+function resumo({l,c}){
+ if(l==='ok')return hh(c.jor)+' completas'+(c.saldo>0?' e mais '+dur(c.saldo):'');
+ const ts=c.al.filter(a=>a.l!=='ok').sort((a,b)=>ORD[a.l]-ORD[b.l]).map(a=>a.r||a.s);
+ return[...new Set(ts)].map(s=>s[0].toLowerCase()+s.slice(1)).join(' · ')}
 const pills=ps=>ps.map(p=>`<span class="pill ${p.l}">${p.l==='ok'?ic('chk',14):p.l==='bad'||p.l==='warn'?ic('alert',14):''}${esc(p.t)}</span>`).join('');
 
 /* ---------- render ---------- */
-function proximo(r){if(!r.ent)return'ent';if(!r.sai)return'sai';if(!r.vol)return'vol';if(!r.fim)return'fim';return null}
+const forte=s=>s.replace(/ (.*)/,' <em>$1</em>');        // "Faltam 18 min": destaca o tempo
+// próximo ponto do dia; sem intervalo a fazer (esqueceu, já voltou ou o combinado é zero), o próximo é ir embora
+function proximo(r,c){if(r.fim)return null;if(!r.ent)return'ent';if(r.vol)return'fim';if(r.sai)return'vol';return c.semInt||!c.int?'fim':'sai'}
+// só mexe na tela quando o conteúdo mudou, e devolve o foco (teclado e TalkBack) ao mesmo botão
+function pintar(el,h){if(el.feito===h)return;el.feito=h;const a=document.activeElement,id=el.contains(a)&&a.id;el.innerHTML=h;if(id&&$(id))$(id).focus({preventScroll:true})}
 
 function renderTL(){
- const r=r0(),c=calc(r,dia),eh=dia===hoje(),nx=eh?proximo(r):null;
+ const r=r0(),c=calc(r,dia),eh=dia===hoje(),nx=eh?proximo(r,c):null,iNx=F.findIndex(x=>x[0]===nx);
  const segs={sai:null,vol:null,fim:null};
  if(c.e!=null&&c.s!=null&&!c.ruim)segs.sai={t:'Manhã',v:hh(c.s-c.e),cl:'on'};
- if(c.s!=null){const short=!c.vAuto&&c.inter!=null&&(c.inter<c.int||c.inter>120)&&!c.ruim;
-  segs.vol={t:c.vAuto?'Intervalo de':'Intervalo',v:c.vAuto?hh(c.int)+' (volta prevista)':(c.ruim?'?':dur(c.inter)),cl:c.vAuto?'':(short?'bad':'on ok'),x:short?(c.inter<c.int?'faltaram '+dur(c.int-c.inter):'passou de 2h'):(!c.vAuto&&!c.ruim?'ok':'')}}
+ if(c.s!=null&&!c.vAuto&&!c.ruim){const x=c.curto?faltaram(c.curto).toLowerCase():c.longo?'passou de '+c.maxT:'';
+  segs.vol={t:'Intervalo',v:dur(c.inter),cl:x?'bad':'on ok',x}}
  if(c.v!=null&&c.f!=null&&!c.ruim&&!c.vAuto)segs.fim={t:'Tarde',v:hh(c.f-c.v),cl:'on'};
  let h='';
- for(const[k,l]of F){
-  if(k!=='ent'){const sg=segs[k];h+=`<li class="seg ${sg?sg.cl:''}" aria-hidden="${sg?'false':'true'}"><span>${sg?`${sg.t} <b>${sg.v}</b>${sg.x?(sg.x==='ok'?ic('chk',16):' · '+sg.x):''}`:''}</span></li>`}
-  const auto=k==='vol'&&c.vAuto,val=k==='vol'?(c.v!=null?hm(c.v):''):(r[k]||'');
-  const marcado=!!r[k];
-  const cls=marcado?'done':(auto?'auto':'vazio');
-  let tags='';
-  if(k===nx)tags+='<span class="tag nx">Próximo</span>';
-  if(auto)tags+='<span class="tag">prevista</span>';
-  else if(marcado&&r.src&&r.src[k]==='manual')tags+='<span class="tag">digitada</span>';
-  const btn=marcado?`<button class="cl" data-x="${k}" aria-label="Apagar ${l.toLowerCase()} (${r[k]})">${ic('x',20)}</button>`
-   :(k===nx?`<button class="ag" data-a="${k}" aria-label="Marcar ${l.toLowerCase()} agora">Agora</button>`:'');
-  h+=`<li class="pt ${cls}${k===nx?' next':''}" id="row_${k}"><span class="node" aria-hidden="true">${marcado?ic('chk',14):''}</span><div class="pmid"><label for="i_${k}">${l}${tags}</label><input type="time" id="i_${k}" data-k="${k}" value="${val}"></div><div class="pbt">${btn}</div></li>`}
- $('tl').innerHTML=h;
+ F.forEach(([k,l],i)=>{
+  if(i){const sg=segs[k];h+=sg?`<li class="seg ${sg.cl}"><span>${sg.t} <b>${sg.v}</b>${sg.x?' · '+sg.x:sg.cl==='on ok'?ic('chk',16):''}</span></li>`:'<li class="seg" aria-hidden="true"></li>'}
+  const auto=k==='vol'&&c.vAuto,val=r[k],prox=k===nx,fala=`<span class="sr">: ${l.toLowerCase()}${val?', '+val:''}</span>`;
+  let tag='';
+  if(c.falta.includes(k))tag='<span class="tag ft">não marcada</span>';
+  else if(auto)tag='<span class="tag">hora esperada: '+hm(c.v)+'</span>';
+  else if(prox)tag='<span class="tag nx">Próximo</span>';
+  else if(val&&r.src&&r.src[k]==='manual')tag='<span class="tag">corrigida à mão</span>';
+  // os três nomes abrem a mesma folha; ponto que ainda vai chegar não tem botão
+  const cor=(ico,t)=>`<button class="cor" id="c_${k}" data-c="${k}">${ico}${t}${fala}</button>`;
+  const bts=val?cor(ic('lapis',18),'Corrigir')
+   :prox?`<button class="ag" id="a_${k}" data-a="${k}"${marcouAgora()?' disabled':''}><span>Agora</span>${fala}</button>`+cor('','Outro horário')
+   :i<iNx||!nx?cor('','Marcar horário'):'';
+  h+=`<li class="pt ${val?'done':auto?'auto':'vazio'}${prox?' next':''}" id="row_${k}"><span class="node" aria-hidden="true">${val?ic('chk',14):''}</span><span class="lab">${l}${tag}</span>${prox?'':val?`<b class="hora-t">${val}</b>`:'<b class="hora-t" aria-hidden="true">--:--</b>'}${bts?`<span class="pbt">${bts}</span>`:''}</li>`});
+ pintar($('tl'),h);
  // total
  let tot='';
- if(c.trab!=null){const st=status(dia);tot=`<span>Trabalhado<br><b>${hh(c.trab)}</b> <span>de ${hh(c.jor)}</span></span><span class="pills">${pills(st.ps)}</span>`}
- else if(c.prev!=null)tot=`<span>Saída prevista<br><b>${hm(c.prev)}</b> <span>para ${hh(c.jor)}</span></span>`;
- else tot=`<span>Jornada <b>${hh(c.jor)}</b> · intervalo <b>${hh(c.int)}</b></span>`;
- tot+=tem(r)?`<button class="lnk" id="apagar">Limpar este dia</button>`:'';
- $('tot').innerHTML=tot}
+ if(c.trab!=null)tot=`<span>Você trabalhou<br><b>${hh(c.trab)}</b> de ${hh(c.jor)}</span><span class="pills">${pills(status(dia).ps)}</span>`;
+ else if(c.prev!=null)tot=`<span>Hora de ir embora<br><b>${hm(c.prev)}</b></span>`;
+ else tot=`<span>Trabalho <b>${hh(c.jor)}</b> · intervalo <b>${hh(c.int)}</b></span>`;
+ tot+=tem(r)?`<button class="lnk" id="apagar">Apagar os horários deste dia</button>`:'';
+ pintar($('tot'),tot)}
 
 function renderVisor(){
  const r=r0(),c=calc(r,dia),eh=dia===hoje(),am=agoraMin();
- const nowAbs=c.e!=null?am+(am<c.e-120?1440:0):am;
- let s='idle',kick='Próximo ponto',tit='',big='--:--',sub='',pct=null,foot='',live=false;
+ let s='idle',kick='Próximo ponto',tit='',big='',sub='',pct=null,foot='',live=false;
  const J=hh(c.jor);
- if(c.ruim){s='bad';kick='Confira';tit='Horários não batem';sub='Corrija no cartão abaixo'}
- else if(!r.ent){
-  if(eh){s='idle';tit='Bata a entrada';big=hm(am);sub='Entrando agora, saída às <em>'+hm(am+c.jor+c.int)+'</em>';foot='Jornada <b>'+J+'</b> + intervalo <b>'+hh(c.int)+'</b>';live=true}
-  else{s='none';kick='Sem registro';tit='Nenhum ponto neste dia';sub='Digite os horários no cartão abaixo'}}
- else if(!r.sai){
-  if(eh){s='work';kick='Próximo: saída para o intervalo';tit='Hoje você sai às';big=hm(c.prev);
-   const w=nowAbs-c.e;sub='Trabalhando há <em>'+dur(Math.max(0,w))+'</em>';foot='Saída para o intervalo: na hora que for. Depois, volte em <b>'+hh(c.int)+'</b>';pct=w/c.jor*100;live=true}
-  else{s='wait';kick='Dia incompleto';tit='Saída prevista';big=hm(c.prev);sub='Faltam a saída e a volta do intervalo'}}
- else if(!r.vol){
-  if(eh){const fal=c.v-nowAbs,dentro=nowAbs-c.s;live=true;
-   if(fal>0){s='wait';kick='Próximo: volta';tit='Volte do intervalo às';big=hm(c.v);sub='Faltam <em>'+dur(fal)+'</em>';pct=dentro/c.int*100}
-   else{s='bad';kick='Hora de voltar';tit=dentro>120?'Intervalo já passou de 2h':'Volte agora — era às';big=hm(c.v);sub='Atrasado <em>'+dur(-fal)+'</em> · marque a volta';pct=100}
-   foot='Saiu às <b>'+hm(c.s)+'</b> · '+(fal>0?'voltando na hora, saída às <b>'+hm(c.prev):'voltando agora, saída às <b>'+hm(c.e+c.jor+dentro))+'</b>'}
-  else{s='wait';kick='Dia incompleto';tit='Volta do intervalo não marcada';big=hm(c.v);sub='Prevista pela regra de '+hh(c.int)}}
- else if(!r.fim){
-  if(eh){const fal=c.prev-nowAbs,w=nowAbs-c.e-c.inter;live=true;pct=w/c.jor*100;
-   if(fal>0){s='work';kick='Próximo: fim do dia';tit='Pode ir embora às';big=hm(c.prev);sub='Faltam <em>'+dur(fal)+'</em> para completar '+J}
-   else{s='ok';kick='Carga completa';tit='Pode sair — era às';big=hm(c.prev);sub=fal===0?'Agora é a hora exata':'Já passou <em>'+dur(-fal)+'</em> · marque a saída'}
-   foot='Entrada <b>'+hm(c.e)+'</b> · intervalo <b>'+dur(c.inter)+'</b>'}
-  else{s='wait';kick='Dia incompleto';tit='Saída não marcada · prevista';big=hm(c.prev);sub='Digite a saída no cartão abaixo'}}
- else{
-  const st=status(dia);s=st.l==='ok'?'ok':st.l==='warn'?'wait':'bad';kick='Dia fechado';tit='Trabalhado '+(eh?'hoje':'em '+dm(dia));
+ if(c.ruim){s='bad';kick='Confira';tit='Tem horário errado';sub='Corrija aqui embaixo'}
+ else if(r.ent&&r.fim){
+  const st=status(dia),fa=c.falta[0];s=st.l==='ok'?'ok':st.l==='warn'?'wait':'bad';tit='Você trabalhou'+(eh?' hoje':'');
+  kick=fa?'Falta a '+CURTO[fa]:c.semInt?'Falta o intervalo':c.curto?'Intervalo curto':c.longo?'Intervalo passou de '+c.maxT:c.al.some(a=>a.k==='desc')?'Pouco descanso':'Dia fechado';
   big=hh(c.trab).replace('h','<small>h</small>');pct=c.trab/c.jor*100;
-  sub=c.saldo<0?'Faltaram <em>'+dur(-c.saldo)+'</em> para '+J:c.saldo===0?'Carga exata de '+J:'Completou '+J+' · passou <em>'+dur(c.saldo)+'</em>';
-  foot='Entrada <b>'+hm(c.e)+'</b> · saída <b>'+hm(c.f)+'</b> · intervalo <b>'+(c.inter!=null?dur(c.inter):'—')+'</b>'}
+  sub=c.saldo<0?forte(faltaram(-c.saldo))+' para completar '+J:fa==='vol'?'Contando a volta às <em>'+hm(c.v)+'</em>, que você não marcou':fa||c.semInt?'Contando o dia todo, sem o intervalo':'Completou as '+J+(c.saldo?' e passou <em>'+dur(c.saldo)+'</em>':' do dia')}
+ else if(c.falta.includes('ent')){s='wait';kick='Dia incompleto';tit='Falta a entrada'}
+ else if(!r.ent){
+  if(eh){s='idle';tit='Bata a entrada';big=hm(am);sub='Entrando agora, você vai embora às <em>'+hm(am+c.jor+c.int)+'</em>';foot='Trabalho <b>'+J+'</b> + intervalo <b>'+hh(c.int)+'</b>';live=true}
+  else{s='none';kick='Dia vazio';tit='Nenhum ponto neste dia';sub='Para marcar, use o cartão abaixo'}}
+ else if(!r.sai&&!r.vol){
+  if(eh){const w=Math.max(0,am-c.e),foi=am>=c.prev;s=c.semInt?'wait':'work';kick=c.semInt?'Falta o intervalo':'Trabalhando';tit=foi?'Pode ir embora. Era às':'Hoje você vai embora às';big=hm(c.prev);
+   sub=c.semInt?'Você não marcou o intervalo de hoje':!c.int?(foi?'Marque a saída':forte(faltam(c.prev-am))+' para completar '+J):'Intervalo: saia quando quiser e volte em <em>'+hh(c.int)+'</em>';foot='Entrou há <b>'+dur(w)+'</b>';pct=w/c.jor*100;live=true}
+  else{s='wait';kick='Dia incompleto';tit='A hora de ir embora era';big=hm(c.prev);sub=c.int?'Faltam o intervalo e a saída':'Marque a saída no cartão abaixo'}}
+ else if(!r.vol){
+  if(eh){const fal=c.v-am,dentro=am-c.s;live=true;
+   if(fal>0){s='wait';kick='No intervalo';tit='Volte do intervalo às';big=hm(c.v);sub=forte(faltam(fal));pct=dentro/c.int*100}
+   else{s='bad';kick='Hora de voltar';tit=dentro>c.max?'Intervalo já passou de '+c.maxT:'Volte agora. Era às';big=hm(c.v);sub=(fal?'Passou <em>'+dur(-fal)+'</em> da hora. ':'')+'Marque a volta';pct=100}
+   foot='Saiu às <b>'+hm(c.s)+'</b>. '+(fal>0?'Voltando na hora, vai embora às <b>'+hm(c.prev):'Voltando agora, vai embora às <b>'+hm(c.e+c.jor+dentro))+'</b>'}
+  else{s='wait';kick='Dia incompleto';tit='Falta a volta. A hora esperada era';big=hm(c.v);sub='Com '+hh(c.int)+' de intervalo'}}
+ else if(!r.fim){
+  if(eh){const fal=c.prev-am,w=am-c.e-c.inter;live=true;pct=w/c.jor*100;big=hm(c.prev);
+   if(fal>0){s='work';kick='Trabalhando';tit='Hoje você vai embora às';sub=forte(faltam(fal))+' para completar '+J}
+   else{s='ok';kick='Dia completo';tit='Pode ir embora. Era às';sub=(fal?'Já passou <em>'+dur(-fal)+'</em>. ':'')+'Marque a saída'}
+   foot='Entrada <b>'+hm(c.e)+'</b> · '+(c.inter==null?'falta a saída para intervalo':'intervalo <b>'+dur(c.inter)+'</b>')}
+  else{s='wait';kick='Dia incompleto';tit='Falta a saída. A hora certa era';big=hm(c.prev);sub='Marque a saída no cartão abaixo'}}
  const v=$('visor');v.dataset.s=s;if(live)v.dataset.live='';else delete v.dataset.live;
  $('kick').textContent=kick;$('vtit').textContent=tit;$('big').innerHTML=big;$('vsub').innerHTML=sub;$('vfoot').innerHTML=foot;
- $('vfoot').hidden=!foot;$('vsub').hidden=!sub;
- $('meterBox').setAttribute('aria-label',r.sai&&!r.vol?'Tempo de intervalo':'Carga do dia');
+ $('big').hidden=!big;$('vfoot').hidden=!foot;$('vsub').hidden=!sub;
+ $('meterBox').setAttribute('aria-label',r.sai&&!r.vol&&!r.fim?'Tempo de intervalo':'Horas do dia');
  $('meterBox').hidden=pct==null;if(pct!=null){const p=Math.max(0,Math.min(100,pct));$('meter').style.width=p+'%';$('meterBox').setAttribute('aria-valuenow',Math.round(p))}
- $('relo').textContent=eh?'agora '+hm(am):dm(dia);
+ $('relo').textContent=eh?'Agora '+hm(am):dm(dia);
  // avisos
  const al=c.al.slice();
- if(eh&&r.sai&&!r.vol&&!c.ruim){const dentro=nowAbs-c.s;if(dentro>120)al.push({l:'bad',t:'Intervalo já passou de 2h',d:'Está em '+hh(dentro)+'. Marque a volta assim que voltar.'});}
- if(!eh&&r.ent&&!r.fim&&!c.ruim)al.push({l:'warn',t:'Dia sem saída marcada',d:'Digite a saída no cartão para saber se completou '+J+'.'});
- if(aviso)al.unshift({l:'bad',t:aviso,d:''});
+ if(eh&&!c.ruim&&r.sai&&!r.vol&&!r.fim&&am-c.s>c.max)al.push({l:'bad',t:'Intervalo já passou de '+c.maxT,d:'Está em '+hh(am-c.s)+'. Marque a volta assim que voltar.'});
+ if(eh&&!c.ruim&&c.ult>am)al.push({l:'warn',t:'Tem ponto marcado para mais tarde',d:'Agora são '+hm(am)+' e o último ponto é das '+hm(c.ult)+'. Confira o ponto ou a hora do celular.'});
+ if(aviso)al.unshift({l:'bad',...aviso});
  al.sort((a,b)=>ORD[a.l]-ORD[b.l]);
- const old=$('avisos').dataset.k||'',key=dia+'#'+al.map(a=>a.t).join('|');
+ const old=$('avisos').dataset.k||'',trav=al.some(a=>a.bt)&&marcouAgora(),key=dia+'#'+al.map(a=>a.t+'~'+a.d).join('|')+(trav?'#t':'');
  if(key!==old){
-  $('avisos').innerHTML=al.map(a=>`<div class="av ${a.l}${a.l==='bad'&&!old.includes(a.t)?' new':''}" role="${a.l==='bad'?'alert':'note'}">${ic(a.l==='ok'?'chk':a.l==='warn'?'clock':'alert',24)}<b><span class="sr">${a.l==='bad'?'Problema: ':a.l==='warn'?'Atenção: ':''}</span>${esc(a.t)}</b>${a.d?`<p>${esc(a.d)}</p>`:''}</div>`).join('');
+  pintar($('avisos'),al.map(a=>`<div class="av ${a.l}${a.l==='bad'&&!old.includes(a.t)?' new':''}">${ic(a.l==='ok'?'chk':a.l==='warn'?'clock':'alert',24)}<b><span class="sr">${a.l==='bad'?'Problema: ':a.l==='warn'?'Atenção: ':''}</span>${esc(a.t)}</b>${a.d?`<p>${esc(a.d)}</p>`:''}${a.bt?`<div class="avb">${a.bt.map(b=>`<button id="av_${b.f}_${b.k}" data-f="${b.f}" data-k="${b.k}" data-h="${b.h||''}"${trav?' disabled':''}>${esc(b.t)}</button>`).join('')}</div>`:''}</div>`).join(''));
   $('avisos').dataset.k=key}
- const est=dia+'|'+kick+'|'+tit;if(est!==falaK){falaK=est;$('fala').textContent=kick+'. '+tit+' '+$('big').textContent.replace(/h/,' horas e ')+'. '+$('vsub').textContent}
- renderDock(r,c,eh,am)}
+ // fala do leitor de tela: uma só, com os avisos vermelhos primeiro; só interrompe a pessoa na hora de voltar
+ const bad=al.filter(a=>a.l==='bad').map(a=>a.t+'. ').join(''),est=dia+'|'+kick+'|'+tit+'|'+bad;
+ if(est!==falaK){falaK=est;const f=$('fala');f.setAttribute('aria-live',kick==='Hora de voltar'?'assertive':'polite');f.textContent=bad+kick+'. '+tit+' '+$('big').textContent.replace(/h/,' horas e ')+'. '+$('vsub').textContent}
+ renderConvite(s==='bad'||!!bad);renderLinha(r,c,eh);renderDock(r,c,eh,am)}
+
+// linha tocável no pé do visor: antes da entrada, o último dia trabalhado; depois, o estado dos lembretes
+function linhaVisor(r,c,eh){
+ if(!eh||c.ruim)return null;
+ if(!tem(r)){const d=diasComPonto().filter(x=>x<hoje()).pop();if(!d)return null;
+  const st=status(d);return{f:'dia',cl:st.l,ic:st.l==='ok'?'chk':'alert',t:nomeDia(d)+(diasDesde(d)===1?'':' '+dm(d))+': '+resumo(st),d}}
+ if(!r.ent||r.fim)return null;
+ const st=estadoAviso();
+ if(st==='granted'){const a=(r.sai||r.vol||c.semInt)&&listaAvisos(r,c).find(a=>!a.antes&&a.min>c.ja);return{f:'lem',ic:'bell',t:a?'Aviso às '+hm(a.min)+', só com o app aberto':'Lembretes ligados, só com o app aberto'}}
+ // desligados ou bloqueados: só lembra quando o aviso faria falta (no intervalo e perto de ir embora); quem desligou em Ajustes não é cobrado
+ if(st==='sem'||st==='calado'||c.semInt||!(r.sai&&!r.vol||c.prev-c.ja<=30))return null;
+ if(st==='denied')return{f:'lem',ic:'belloff',t:'Lembretes bloqueados',u:'Como liberar'};
+ return cvAtual&&cvAtual.id==='lembretes'?null:{f:'ligar',ic:'belloff',t:'Lembretes desligados',u:'Ligar'}}
+function renderLinha(r,c,eh){
+ const l=linhaVisor(r,c,eh),b=$('vlin');b.hidden=!l;if(!l)return;
+ b.className='vlin '+(l.cl||'');b.dataset.f=l.f;b.dataset.d=l.d||'';
+ pintar(b,ic(l.ic,20)+'<span>'+esc(l.t)+(l.u?' · <u>'+l.u+'</u>':'')+'</span>'+(l.f==='ligar'?'':ic('r',18)))}
 
 let armado=null,armT=null,armEm=0,falaK='';
+/* ---------- trava de toque duplo ---------- */
+// com txt: o botão grande mostra o que acabou de ser marcado; sem txt: pausa curta e muda, em que nenhum toque grava ponto
+let trava=null,travaT=null;
+const travado=()=>!!trava&&Date.now()<trava.ate;
+const marcouAgora=()=>travado()&&!!trava.txt;
+function travar(ms,txt){clearTimeout(travaT);trava={ate:Date.now()+ms,...txt};travaT=setTimeout(destravar,ms)}
+function destravar(){clearTimeout(travaT);trava=null;render()}
+const pausa=()=>{if(!travado())travar(800)};
+// toque duplo (pressa, mão trêmula): se o 1º toque mudou o que está embaixo do dedo, o 2º não vale para o que apareceu no lugar
+let toque=null;
+document.addEventListener('click',e=>{
+ if(!e.detail)return;                                 // teclado e leitor de tela não têm posição
+ const a=e.target.closest('button,label,summary,.pt,.veu')||e.target,novo={em:Date.now(),x:e.clientX,y:e.clientY,o:a.id+a.textContent},p=toque,t=p?novo.em-p.em:0;
+ if(t>40&&t<600&&novo.o!==p.o&&Math.hypot(novo.x-p.x,novo.y-p.y)<48){e.preventDefault();e.stopPropagation()}else toque=novo},true);
+
+// passou 10 min da hora esperada da volta ou da saída e ninguém bateu: {k,h} para gravar em 1 toque
+function esquecido(r,c){const k=dia===hoje()&&!c.semInt?proximo(r,c):null,h=k?c.esp[k]:null;return h!=null&&c.ja-h>=10?{k,h:hm(h)}:null}
+// turno que passou da meia-noite: até 4 h depois da hora esperada, a saída de ontem ainda pode ser batida. {d,k}: o dia e o ponto que falta
+function ontemAberto(){
+ const d=addD(hoje(),-1),r=db.dias[d];if(!r||!r.ent||r.fim)return null;
+ const c=calc(r,d);return c.prev!=null&&c.ja<=c.prev+240?{d,k:proximo(r,c)}:null}
+// botão largo em cima do amarelo, quando o mais provável não é bater agora: o texto, o que faz e, se houver, o "Outro horário"
+function atalho(r,c){
+ if(dia!==hoje())return null;
+ const o=!tem(r)&&ontemAberto();if(o)return{ontem:true,t:'Marcar a '+CURTO[o.k]+' de ontem',faz:()=>{irPara(o.d);abrirHora(o.k,hm(agoraMin()))}};
+ if(c.semInt&&!r.fim)return{t:'Marcar os horários do intervalo',faz:()=>abrirHora('sai','',true)};
+ const q=esquecido(r,c);return q&&{t:(q.k==='vol'?'Voltei às ':'Saí às ')+q.h+' <small>(esqueci de marcar)</small>',faz:()=>gravar({[q.k]:q.h},'manual'),outro:()=>abrirHora(q.k,q.h)}}
+// some durante a pergunta "toque de novo" (com letra grande, cobriria a hora), menos quando é ele a outra resposta
+function renderEsq(r,c){
+ const q=marcouAgora()?null:atalho(r,c);$('esq').hidden=!q||!!armado&&!q.ontem;if(!q)return;
+ $('esqOutro').hidden=!q.outro;pintar($('esqSim'),q.t)}
 function renderDock(r,c,eh,am){
  const b=$('bater'),dock=$('dock');
+ renderEsq(r,c);
  if(armado)return;
- b.classList.remove('hoje','arm');
- if(!eh){dock.hidden=false;document.body.classList.remove('semdock');b.classList.add('hoje');b.dataset.k='hoje';$('bLab').textContent='Voltar para hoje';$('bSub').textContent='só dá para bater ponto hoje';$('bHr').textContent='';b.removeAttribute('aria-label');b.querySelector('use').setAttribute('href','#ic-today');return}
- const k=proximo(r);
- if(!k){dock.hidden=true;document.body.classList.add('semdock');b.dataset.k='';return}
- dock.hidden=false;document.body.classList.remove('semdock');b.dataset.k=k;b.querySelector('use').setAttribute('href','#ic-in');
- const nA=c.e!=null?am+(am<c.e-120?1440:0):am,agora=hm(am);
- $('bLab').textContent={ent:'Cheguei: bater entrada',sai:'Saindo para o intervalo',vol:'Voltei do intervalo',fim:'Fim do dia: ir embora'}[k];
- let sub;
- if(k==='ent')sub='marca '+agora+' · você sai às '+hm(am+c.jor+c.int);
- else if(k==='sai')sub='marca '+agora+' · volte às '+hm(nA+c.int);
- else if(k==='vol')sub='marca '+agora+' · saia às '+hm(c.e+c.jor+Math.max(0,nA-c.s));
- else{const f=c.prev!=null?c.prev-nA:null;sub='marca '+agora+(f==null?'':f>0?' · ainda faltam '+dur(f):' · carga completa')}
- $('bSub').textContent=sub;
- $('bHr').textContent='';b.setAttribute('aria-label',$('bLab').textContent+'. '+sub)}
+ const k=eh?proximo(r,c):'hoje';
+ const por=(cl,icone,lab,sub)=>{b.className='bater '+cl;b.dataset.k=marcou?'':k;b.querySelector('use').setAttribute('href','#ic-'+icone);$('bLab').textContent=lab;$('bSub').textContent=sub;if(marcou)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled')};
+ const marcou=eh&&marcouAgora(),some=!k&&!marcou;
+ if(some&&dock.contains(document.activeElement))$('vtit').focus({preventScroll:true});
+ dock.hidden=some;if(some)return;
+ if(!eh)return por('hoje','today','Voltar para hoje','só dá para bater ponto hoje');
+ if(marcou)return por(trava.erro?'arm':'feito',trava.erro?'alert':'chk',trava.txt,trava.sub);
+ const falta=c.prev-am;
+ por('','in',{ent:'Cheguei: bater entrada',sai:'Saindo para o intervalo',vol:'Voltei do intervalo',fim:'Fim do dia: ir embora'}[k],
+  'marca '+hm(am)+' · '+(c.ruim?'confira os horários':k==='ent'?'vai embora às '+hm(am+c.jor+c.int):k==='sai'?'volte às '+hm(am+c.int):k==='vol'?'vai embora às '+hm(c.e+c.jor+Math.max(0,am-c.s)):c.semInt?'sem o intervalo':falta>0?'ainda '+faltam(falta).toLowerCase():c.falta.length?'falta a '+CURTO[c.falta[0]]:'dia completo'))}
 
+const SEMANA=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const maius=s=>s[0].toUpperCase()+s.slice(1);
+const nomeDia=d=>({0:'Hoje',1:'Ontem'})[diasDesde(d)]||maius(SEMANA[dt(d).getDay()]);
 function renderTop(){
- const eh=dia===hoje(),c=calc(r0(),dia),d=dt(dia);
+ const eh=dia===hoje(),c=calc(r0(),dia),sem=DS[dt(dia).getDay()],nome=nomeDia(dia);
  $('regra').textContent=hh(c.jor)+' + '+hh(c.int);
- $('dia').value=dia;
- $('dlabel').innerHTML=(eh?'<b>Hoje</b> · ':'')+DS[d.getDay()]+' '+dm(dia);
+ if($('dia').value!==dia)$('dia').value=dia;
+ $('dia').max=hoje();$('prox').setAttribute('aria-disabled',dia>=hoje());
+ $('dlabel').innerHTML='<b>'+nome+'</b> <small>'+(diasDesde(dia)===0||diasDesde(dia)===1?sem+' ':'')+dm(dia)+'</small>';
  $('outro').classList.toggle('on',!eh);
- $('outroDia').textContent=DS[d.getDay()]+' '+dm(dia);
- $('cdata').textContent=DS[d.getDay()]+', '+br(dia);
- $('prox').disabled=false}
+ $('outroDia').textContent=SEMANA[dt(dia).getDay()]+', '+dm(dia);
+ $('cdata').textContent=sem+', '+br(dia)}
 
 function renderHist(){
- const ds=Object.keys(db.dias).filter(d=>tem(db.dias[d])).sort().reverse();
- $('hl').innerHTML=ds.length?ds.slice(0,nHist).map(d=>{const x=db.dias[d],st=status(d),c=st.c,dd=dt(d);
-  const vol=c.v!=null?hm(c.v):'--:--';
-  const intx=!c.vAuto&&c.inter!=null&&(c.inter<c.int||c.inter>120)&&!c.ruim;
-  return `<li><button class="hd ${st.l}${d===dia?' sel':''}" data-d="${d}" aria-label="${DS[dd.getDay()]} ${dm(d)}: ${esc(st.t)}. Abrir e corrigir"><span class="bar"></span><span class="dd">${DS[dd.getDay()]}<small>${dm(d)}</small></span><span class="pills">${pills(st.ps)}</span><span class="hh"><b>${x.ent||'--:--'}</b> → <span class="${intx?'x':''}">${x.sai||'--:--'}–${c.vAuto?'('+vol+')':vol}</span> → <b>${x.fim||'--:--'}</b></span></button></li>`}).join('')
-  :'<li class="vazio-h">Nenhum dia marcado ainda. Bata a entrada para começar.</li>';
+ const ds=diasComPonto().reverse();
+ pintar($('hl'),ds.length?ds.slice(0,nHist).map(d=>{const x=db.dias[d],st=status(d),c=st.c,aberto=d===hoje()&&!x.fim;
+  const hr=k=>x[k]?x[k]:aberto?'–':'<i class="f">falta</i>';
+  return `<li><button class="hd ${st.l}${d===dia?' sel':''}" id="h_${d}" data-d="${d}"><span class="cab"><span><b>${nomeDia(d)}</b> ${dm(d)}</span><span class="pills">${pills(st.ps)}</span></span><span class="hs"><span><small>Entrada</small> ${hr('ent')}</span> <span><small>Intervalo</small> <span${c.curto||c.longo?' class="x"':''}>${x.sai||x.vol?hr('sai')+' – '+hr('vol'):hr('sai')}</span></span> <span><small>Saída</small> ${hr('fim')}</span></span></button></li>`}).join('')
+  :'<li class="vazio-h">Nenhum dia marcado ainda. Bata a entrada para começar.</li>');
  $('mais').hidden=ds.length<=nHist}
 
 function render(){renderTop();renderTL();renderVisor();renderHist()}
-function renderLeve(){renderTop();renderVisor();renderHist();
- // atualiza volta prevista e total sem recriar inputs em foco
- if(!document.activeElement||!document.activeElement.closest||!document.activeElement.closest('#tl'))renderTL()}
 
 /* ---------- ações ---------- */
 let undo=null,tt=null;
-function toast(t,u){$('toastTxt').textContent=t;$('desfazer').style.display=u?'':'none';undo=u||null;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),6000)}
-$('desfazer').addEventListener('click',()=>{if(undo){undo();undo=null;save();render()}$('toast').classList.remove('on')});
-function snap(){const d=dia,old=db.dias[d]?JSON.parse(JSON.stringify(db.dias[d])):null;return()=>{if(old)db.dias[d]=old;else delete db.dias[d]}}
-function marcar(k){const u=snap(),n=new Date(),v=pad(n.getHours())+':'+pad(n.getMinutes()),r=reg();r[k]=v;r.src[k]='agora';if(save()){try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}toast(NOME[k]+' marcada às '+v,u)}desarma();render();scrollTo({top:0,behavior:'smooth'})}
+function calar(){undo=null;clearTimeout(tt);$('toast').classList.remove('on')}
+// um recado simples não toma o lugar de um Desfazer que ainda vale
+function toast(t,u){if(undo&&!u)return;undo=u||null;$('toastTxt').textContent=t;$('desfazer').hidden=!u;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(calar,u?12000:6000)}
+// toda mudança nos dados passa por aqui antes do render(): só diz que deu certo, e só oferece Desfazer, se ficou salvo. Devolve se salvou
+function concluir(t,u){desarma();const ok=save();if(ok)toast(t,u);else{undo=null;toast('Não ficou salvo neste celular.')}return ok}
+$('desfazer').addEventListener('click',()=>{const u=undo;if(!u)return;undo=null;u();trava=null;concluir('Desfeito');render();focar()});
+// devolve quem põe o dia aberto de volta como está agora e mostra esse dia (no de hoje, fica o horário de trabalho atual)
+function snap(){const d=dia,old=db.dias[d]?JSON.stringify(db.dias[d]):null;return()=>{
+ if(old)db.dias[d]={...JSON.parse(old),...(d===hoje()?{jor:db.jor,int:db.int}:{})};else delete db.dias[d];
+ if(d!==dia)irPara(d)}}
+// quem perdeu o foco porque o botão sumiu da tela continua do botão grande (ou do título do visor)
+function focar(){const a=document.activeElement;if(a&&a!==document.body&&a.isConnected&&a.offsetParent)return;$($('dock').hidden?'vtit':'bater').focus({preventScroll:true})}
+const subir=()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+// único lugar que grava pontos ({ponto:hora}): salva, mostra Desfazer e trava o toque duplo
+function gravar(pts,src){
+ const u=snap(),r=reg(),ks=Object.keys(pts),k=ks[ks.length-1],v=pts[k],mudou=!!r[k];
+ for(const p of ks){r[p]=pts[p];r.src[p]=src}
+ const ok=concluir(ks.length>1?'Intervalo marcado: '+pts.sai+' até '+v:NOME[k]+(mudou?' mudou para ':' marcada às ')+v,u),c=calc(r,dia);
+ if(ok)try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
+ const sub=c.ruim?'Confira os horários':k==='fim'?'bom descanso':r.fim||k==='sai'&&r.vol?'Veja o resultado do dia':k==='sai'?'volte às '+hm(c.v):c.prev==null?'Falta marcar a entrada':'você vai embora às '+hm(c.prev);
+ travar(2000,ok?{txt:mudou?NOMEC[k]+' mudou para '+v:{ent:'Entrada marcada ',sai:'Intervalo marcado ',vol:'Volta marcada ',fim:'Saída marcada '}[k]+v,sub}:{txt:'Não ficou salvo',sub:aviso===CHEIO?'a memória do celular está cheia':'este navegador não guarda os dados',erro:true});
+ fecharAvisos();render();
+ // corrigiu pelo cartão: a tela fica onde está. Nos outros casos, sobe para o visor
+ if(!document.activeElement.closest('#tl')){subir();$('bater').focus({preventScroll:true})}}
+const marcar=k=>gravar({[k]:hm(agoraMin())},'agora');
+const livre=()=>!travado()&&!virada();                // toque que pode gravar: fora da trava e com a tela no dia certo
 
+const depois=k=>F.map(x=>x[0]).slice(F.findIndex(x=>x[0]===k)+1);      // os pontos que vêm depois deste no dia
 // aviso antes de bater: o que ficaria errado se marcasse agora
 function antes(k){
- const r=r0(),am=agoraMin(),t={...r,[k]:hm(am)},c=calc(t,dia);
- if(k==='ent'){const al=c.al.find(a=>a.s==='Descanso < 11h');if(al)return{t:al.t,d:'Toque de novo para bater a entrada assim mesmo'}}
- if(k==='vol'&&c.inter!=null&&c.inter<c.int&&!c.ruim)return{t:'Intervalo ficaria com '+dur(c.inter),d:'Faltam '+dur(c.int-c.inter)+'. Toque de novo para marcar assim mesmo'};
- if(k==='fim'&&c.saldo!=null&&c.saldo<0&&!c.ruim)return{t:'Faltam '+dur(-c.saldo)+' para '+hh(c.jor),d:'Saída prevista '+hm(c.prev)+'. Toque de novo para ir embora assim mesmo'};
+ const r=r0(),am=agoraMin(),t={...r,[k]:hm(am)},c=calc(t,dia),ant={sai:c.e,vol:c.s,fim:c.v??c.e}[k],hj=calc(r,dia),p=depois(k).find(x=>r[x]);
+ if(ant!=null&&c.ja<ant)return{t:'Ainda não deu '+hm(ant),d:'O ponto anterior está marcado para '+hm(ant)+'. Toque de novo para marcar assim mesmo'};
+ if(k==='ent'&&ontemAberto())return{t:'Você ainda não marcou a saída de ontem',d:'Toque de novo para bater a entrada de hoje assim mesmo'};
+ if(k==='sai'&&c.s-c.e<60)return{t:'Você entrou há '+dur(c.s-c.e),d:'Já vai para o intervalo? Toque de novo para marcar'};
+ if(k==='vol'&&c.inter>c.max)return{t:'Intervalo ficaria com '+hh(c.inter),d:'Esqueceu de bater a volta? Toque de novo para marcar assim mesmo'};
+ if(c.ruim||c.ult>c.ja)return p?{t:maius(CURTO[p])+' já está às '+r[p],d:'A '+CURTO[k]+' ficaria fora de ordem. Toque de novo para marcar assim mesmo'}:{t:'Tem horário errado hoje',d:'Confira o cartão do dia. Toque de novo para marcar assim mesmo'};
+ if(k==='ent'){const al=c.al.find(a=>a.k==='desc');if(al)return{t:al.t,d:'Toque de novo para bater a entrada assim mesmo'}}
+ if(k==='vol'&&c.curto)return{t:'Intervalo ficaria com '+dur(c.inter),d:faltam(c.curto)+'. Toque de novo para marcar assim mesmo'};
+ if(k==='fim'&&hj.ja<hj.prev)return{t:faltam(hj.prev-hj.ja)+' para '+hh(c.jor),d:'A hora certa é '+hm(hj.prev)+'. Toque de novo para ir embora assim mesmo'};
  return null}
-function desarma(){armado=null;clearTimeout(armT);document.querySelectorAll('.arm').forEach(x=>x.classList.remove('arm'));document.querySelectorAll('.ag').forEach(x=>x.textContent='Agora')}
+function desarma(){armado=null;clearTimeout(armT);$('cancelar').hidden=true;document.querySelectorAll('.ag.arm').forEach(x=>{x.classList.remove('arm');x.firstChild.textContent='Agora'})}
 function tentar(k,el){
+ if(!livre())return;
  if(armado===k){if(Date.now()-armEm<600)return;marcar(k);return}
  const w=antes(k);if(!w){marcar(k);return}
  desarma();armado=k;armEm=Date.now();
- const b=$('bater');b.classList.remove('hoje');b.classList.add('arm');b.querySelector('use').setAttribute('href','#ic-alert');$('bLab').textContent=w.t;$('bSub').textContent=w.d;$('bHr').textContent='';b.setAttribute('aria-label',w.t+'. '+w.d);$('fala').textContent=w.t+'. '+w.d;
- if(el&&el.classList.contains('ag')){el.classList.add('arm');el.textContent='De novo'}
+ const b=$('bater');b.className='bater arm';b.querySelector('use').setAttribute('href','#ic-alert');$('bLab').textContent=w.t;$('bSub').textContent=w.d;$('fala').textContent=w.t+'. '+w.d;$('cancelar').hidden=false;renderEsq(r0(),calc(r0(),dia));
+ const cobre=$('big').getBoundingClientRect().bottom-$('dock').getBoundingClientRect().top;if(cobre>0)scrollBy(0,cobre);      // letra grande em tela estreita: a pergunta não pode tapar a hora
+ if(el){el.classList.add('arm');el.firstChild.textContent='De novo'}
  try{navigator.vibrate&&navigator.vibrate([60,60,60])}catch(e){}
- armT=setTimeout(()=>{desarma();renderVisor();renderTL()},5000)}
+ armT=setTimeout(()=>{desarma();render();focar()},10000)}
 
-$('bater').addEventListener('click',e=>{const k=e.currentTarget.dataset.k;if(k==='hoje'){dia=hoje();render();return}if(k)tentar(k,null)});
-$('tl').addEventListener('click',e=>{const a=e.target.closest('[data-a]'),x=e.target.closest('[data-x]'),ap=e.target.closest('#apagar');
- if(a&&!a.disabled)tentar(a.dataset.a,a);
- if(x){const k=x.dataset.x,r=db.dias[dia];if(!r||!r[k])return;const u=snap();delete r[k];if(r.src)delete r.src[k];save();toast(NOME[k]+' apagada',u);render()}});
-$('tot').addEventListener('click',e=>{const b=e.target.closest('#apagar');if(!b)return;
- if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Toque de novo para limpar';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='Limpar este dia'}},4000);return}
- const u=snap();delete db.dias[dia];save();toast('Dia '+dm(dia)+' limpo',u);render()});
-$('tl').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const r=reg();if(e.target.value){r[k]=e.target.value;r.src[k]='manual'}else{delete r[k];delete r.src[k];if(!tem(r))delete db.dias[dia]}save();renderLeve()});
-$('tl').addEventListener('focusout',e=>{if(e.target.dataset&&e.target.dataset.k)setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#tl'))renderTL()},0)});
-const irPara=d=>{dia=d||hoje();desarma();render()};
-$('dia').addEventListener('change',e=>irPara(e.target.value));
+$('bater').addEventListener('click',e=>{const k=e.currentTarget.dataset.k;if(k==='hoje'){pausa();irPara();return}if(k)tentar(k)});
+$('cancelar').addEventListener('click',()=>{pausa();desarma();render();focar()});
+for(const[id,f]of[['esqSim','faz'],['esqOutro','outro']])$(id).addEventListener('click',()=>{const q=livre()&&atalho(r0(),calc(r0(),dia));if(q&&q[f])q[f]()});
+$('avisos').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b||!livre())return;const{f,k,h}=b.dataset;if(f==='sim')gravar({[k]:h},'manual');else abrirHora(k,h,f==='inter')});
+$('vlin').addEventListener('click',e=>{const{f,d}=e.currentTarget.dataset;if(f==='dia')abrirDia(d);else if(f==='ligar')ligarLembretes();else{abrir();$('lemTit').focus();$('lemBox').scrollIntoView()}});
+// no cartão, a linha inteira do ponto abre a correção: alvo grande para quem tem a mão trêmula
+$('tl').addEventListener('click',e=>{const a=e.target.closest('[data-a]'),c=e.target.closest('.pt')?.querySelector('[data-c]');if(a)tentar(a.dataset.a,a);else if(c){c.focus({preventScroll:true});abrirHora(c.dataset.c)}});
+$('tot').addEventListener('click',e=>{const b=e.target.closest('#apagar');if(b)confirmar(b,'Apagar todos os horários de '+dm(dia)+'?',()=>{const u=snap();delete db.dias[dia];pausa();concluir('Horários de '+dm(dia)+' apagados',u);render();focar()})});
+// pergunta no lugar do botão: "Sim, apagar" ou "Cancelar". O "sim" ignora os primeiros 600 ms (toque duplo)
+function confirmar(bt,pergunta,faz,sim='Sim, apagar'){
+ const d=document.createElement('div'),em=Date.now();d.className='conf perg';d.innerHTML=`<p>${esc(pergunta)}</p><button class="bts perigo">${sim}</button><button class="bts">Cancelar</button>`;
+ const[s,n]=d.querySelectorAll('button');bt.hidden=true;bt.after(d);
+ s.addEventListener('click',()=>{if(Date.now()-em<600||virada())return;semPergunta();faz()});
+ n.addEventListener('click',()=>{semPergunta();bt.focus()});
+ n.focus({preventScroll:true});d.scrollIntoView({block:'nearest'})}
+const semPergunta=()=>document.querySelectorAll('.perg').forEach(d=>{d.previousElementSibling.hidden=false;d.remove()});
+// único lugar que troca o dia da tela: fecha a folha e a pergunta abertas, que são do dia de antes
+function irPara(d){fecharFolha();semPergunta();dia=d||hoje();desarma();acertaPassos();render();focar()}
+// abriu um dia pela lista ou pelo calendário: sobe a tela e lê a partir do título do cartão
+const abrirDia=d=>{irPara(d);subir();$('ctit').focus({preventScroll:true})};
+$('dia').addEventListener('change',e=>{const d=e.target.value;abrirDia(d<hoje()?d:'')});
 $('dia').addEventListener('click',e=>{try{e.target.showPicker&&e.target.showPicker()}catch(_){}} );
 $('ant').addEventListener('click',()=>irPara(addD(dia,-1)));
-$('prox').addEventListener('click',()=>irPara(addD(dia,1)));
-$('hl').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;irPara(b.dataset.d);scrollTo({top:0,behavior:'smooth'})});
+$('prox').addEventListener('click',()=>{if(dia<hoje())irPara(addD(dia,1))});
+$('hl').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)abrirDia(b.dataset.d)});
 $('mais').addEventListener('click',()=>{nHist+=20;renderHist()});
 
 async function copiar(t){try{await navigator.clipboard.writeText(t);return true}catch(e){try{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.top='0';a.style.opacity='0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e2){return false}}}
-const msg=(id,t,ok)=>{const el=$(id);el.textContent=t;el.className='msg '+(ok?'ok':'bad')};
-$('copiar').addEventListener('click',async()=>{const ds=Object.keys(db.dias).filter(d=>tem(db.dias[d])).sort();
+const msg=(id,t,ok)=>{const el=$(id);el.textContent=t;el.className='msg '+(ok==null?'':ok?'ok':'bad')};   // sem ok: recado neutro
+$('copiar').addEventListener('click',async()=>{const ds=diasComPonto();
  if(!ds.length){msg('msg','Nada para copiar ainda.',false);return}
- const t=['Data\tEntrada\tSaída para intervalo\tVolta do intervalo\tSaída prevista\tJornada diária\tSaída real\tSaldo',...ds.map(d=>{const x=db.dias[d],c=calc(x,null);return[br(d),x.ent||'',x.sai||'',c.v!=null?hm(c.v):'',c.prev!=null?hm(c.prev):'',durF(c.jor),x.fim||'',c.saldo==null?'':durF(c.conta)].join('\t')})].join('\n');
- const ok=await copiar(t);msg('msg',ok?ds.length+' dias copiados. Cole na célula A4 da planilha.':'Não consegui copiar neste aparelho.',ok)});
+ const t=['Data\tEntrada\tSaída para intervalo\tVolta do intervalo\tSaída prevista\tJornada diária\tSaída real\tSaldo',...ds.map(d=>{const x=db.dias[d],c=calc(x,d);return[br(d),x.ent||'',x.sai||'',x.vol||'',c.prev!=null?hm(c.prev):'',durF(c.jor),x.fim||'',c.saldo==null||c.semInt||c.falta.includes('sai')?'':durF(c.saldo)].join('\t')})].join('\n');
+ const ok=await copiar(t);msg('msg',ok?(ds.length===1?'1 dia copiado':ds.length+' dias copiados')+'. Cole na célula A4 da planilha.':'Não consegui copiar neste aparelho.',ok)});
+
+/* ---------- folhas: uma aberta por vez ---------- */
+let antesFoco=null,folha=null;
+// o Voltar do celular fecha a folha e depois volta para hoje: o histórico tem um passo para cada um dos dois que estiver aberto.
+// passo: quantos há agora; voltando: pediu para tirar e a resposta ainda não veio. Sem history (quadro restrito), segue sem isso
+let passo=0,voltando=false;
+const lePasso=()=>{try{passo=history.state?.folha||0}catch(e){}};
+function acertaPassos(){
+ const quer=(dia!==hojeAbriu)+!!folha;if(voltando)return;
+ try{while(passo<quer){history.pushState({folha:passo+1},'');passo++}
+  if(passo>quer){voltando=true;history.go(quer-passo)}}catch(e){voltando=false}}
+addEventListener('popstate',()=>{lePasso();
+ if(voltando)voltando=false;else if(passo<(dia!==hojeAbriu)+!!folha){if(folha)fecharFolha();else irPara()}
+ acertaPassos()});
+const fundo=on=>['#topo','main','#toast'].forEach(q=>{document.querySelector(q).inert=on});
+function abrirFolha(id,foco){antesFoco=document.activeElement;fundo(true);folha=$(id);folha.classList.add('on');folha.firstElementChild.scrollTop=0;acertaPassos();$(foco).focus()}
+function fecharFolha(){if(!folha)return;semPergunta();folha.classList.remove('on');folha=null;fundo(false);antesFoco&&antesFoco.focus&&antesFoco.focus({preventScroll:true});acertaPassos();guardaAjustes()}
+const fecharToque=()=>{if(!folha)return;pausa();fecharFolha()};      // fechou com o dedo: o 2º toque não pode cair no botão de bater
+['fechar','horaX'].forEach(id=>$(id).addEventListener('click',fecharToque));
+['veu','veuHora'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target===$(id))fecharToque()}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharFolha()});
+
+// folha do horário: marca ou corrige UM ponto do dia aberto e só grava no Salvar (também vale a mesma hora já sugerida).
+// dois: esqueceu o intervalo inteiro, pergunta a saída e depois a volta e grava as duas juntas
+let hora=null;
+const PERGUNTA={ent:'Que horas você chegou?',sai:'Que horas você saiu para o intervalo?',vol:'Que horas você voltou?',fim:'Que horas você foi embora?'};
+function abrirHora(k,h,dois,sai){
+ const v=r0()[k];hora={k,dois,sai};
+ $('horaTit').textContent=v?'Corrigir: '+NOME[k].toLowerCase():PERGUNTA[k];$('horaCampo').value=h||v||sugere(k);erroNaHora('');
+ $('horaSalvar').textContent=dois&&!sai?'Continuar':'Salvar';$('horaApagar').hidden=!v;
+ if(!folha)abrirFolha('veuHora','horaCampo');else $('horaCampo').focus()}
+const comHora=()=>hora.sai?{...r0(),sai:hora.sai}:r0();
+// hora que já vem escrita: a esperada; senão, hoje é agora e num dia antigo é a do último dia trabalhado
+function sugere(k){
+ const c=calc(comHora(),dia),ok=t=>t&&!erroHora(k,t)?t:'';
+ if(c.esp[k]!=null&&c.esp[k]<=c.ja)return hm(c.esp[k]);
+ if(dia===hoje()&&!c.semInt)return hm(agoraMin());
+ const d=diasComPonto().filter(x=>x<dia&&db.dias[x][k]).pop();
+ return ok(d&&db.dias[d][k])||(k==='sai'&&c.e!=null?ok(hm(c.e+Math.round(c.jor/2))):'')}
+function erroHora(k,v){
+ if(!v)return'Escolha o horário.';
+ const r=comHora(),era=calc(r,dia),c=calc({...r,[k]:v},dia),{t,ja}=c,ks=Object.keys(t),i=ks.indexOf(k),ka=ks[i-1],kp=ks[i+1],a=r[ka],p=r[kp];
+ const dentro=(!a||v>a)&&(!p||v<p),desde=ka?t[k]-t[ka]:0,ate=kp?t[kp]-t[k]:0;
+ // errado: não cabe num dia, empurra um ponto seguinte para depois de agora ou fica 12h longe do vizinho, fora de ordem.
+ // Se o dia já estava errado por causa de outro ponto, deixa corrigir este
+ const errado=c.ruim||c.ult>ja&&t[k]<=ja,jaEstava=era.ruim||era.ult>ja;
+ if(errado&&!(dentro&&jaEstava)||!dentro&&Math.max(desde,ate)>720)
+  return dentro?'Ficaria tempo demais '+(desde>ate?'depois de '+a:'antes de '+p)+'. Confira a hora.':'Precisa ser '+(a&&p?'entre '+a+' e '+p:a?'depois de '+a:'antes de '+p)+'.';
+ return t[k]>ja?'Essa hora ainda não chegou.':''}
+const erroNaHora=t=>{$('horaMsg').textContent=t;if(t)$('horaCampo').setAttribute('aria-invalid','true');else $('horaCampo').removeAttribute('aria-invalid')};
+$('veuHora').addEventListener('click',e=>{const b=e.target.closest('[data-min]');if(!b)return;const v=$('horaCampo').value;$('horaCampo').value=hm(v?m(v)+ +b.dataset.min:agoraMin());erroNaHora('')});
+$('horaCampo').addEventListener('input',()=>erroNaHora(''));
+$('horaSalvar').addEventListener('click',()=>{
+ if(virada())return;
+ const{k,dois,sai}=hora,v=$('horaCampo').value,er=erroHora(k,v);
+ if(er){erroNaHora(er);return}
+ if(dois&&!sai){abrirHora('vol','',true,v);return}
+ const igual=r0()[k]===v;fecharFolha();
+ if(igual)pausa();else gravar(sai?{sai,vol:v}:{[k]:v},'manual')});
+$('horaApagar').addEventListener('click',e=>{const{k}=hora;confirmar(e.currentTarget,'Apagar a '+CURTO[k]+' das '+r0()[k]+'?',()=>{
+ const u=snap(),r=reg();delete r[k];delete r.src[k];if(!tem(r))delete db.dias[dia];fecharToque();concluir(NOME[k]+' apagada',u);render();focar()})});
 
 /* ---------- ajustes ---------- */
-let antesFoco=null;
-const fundo=on=>['.top','main','#dock'].forEach(q=>{const e=document.querySelector(q);if(e)e.inert=on});
-function abrir(){antesFoco=document.activeElement;fundo(true);$('jor').value=durF(db.jor);$('int').value=durF(db.int);$('fmsg').textContent='';$('veu').classList.add('on');$('fechar').focus()}
-function fechar(){$('veu').classList.remove('on');fundo(false);antesFoco&&antesFoco.focus&&antesFoco.focus()}
-$('cfgBtn').addEventListener('click',abrir);$('fechar').addEventListener('click',fechar);
-$('veu').addEventListener('click',e=>{if(e.target===$('veu'))fechar()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('veu').classList.contains('on'))fechar()});
-const regra=(id,key,min,max)=>$(id).addEventListener('change',e=>{const v=durP(e.target.value);if(v==null||v<min||v>max){msg('fmsg','Use o formato h:min, por exemplo '+(key==='jor'?'8:24':'1:16')+'.',false);e.target.value=durF(db[key]);return}
- db[key]=v;const r=db.dias[hoje()];if(r)r[key]=v;e.target.value=durF(v);save();msg('fmsg',(key==='jor'?'Jornada':'Intervalo')+' agora é '+hh(v)+'.',true);render()});
-regra('jor','jor',60,960);regra('int','int',0,300);
-$('todos').addEventListener('click',e=>{const b=e.currentTarget;if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Toque de novo: muda os dias antigos';setTimeout(()=>{b.classList.remove('arm');b.textContent='Aplicar a regra a todos os dias salvos'},4000);return}
- const old=JSON.stringify(db.dias);for(const r of Object.values(db.dias)){r.jor=db.jor;r.int=db.int}b.classList.remove('arm');b.textContent='Aplicar a regra a todos os dias salvos';save();msg('fmsg','Regra aplicada a todos os dias.',true);toast('Regra aplicada a todos os dias',()=>{db.dias=JSON.parse(old)});render()});
-$('bkCopiar').addEventListener('click',async()=>{const t=JSON.stringify(db),ok=await copiar(t);if(!ok)$('bkTxt').value=t;msg('fmsg',ok?'Backup copiado. Guarde no WhatsApp ou num bloco de notas.':'Não consegui copiar. O backup está na caixa abaixo: selecione e copie.',ok)});
-$('bkArq').addEventListener('change',async e=>{const f=e.target.files[0];if(f){try{$('bkTxt').value=await f.text();msg('fmsg','Arquivo lido. Toque em Restaurar backup.',true)}catch(_){msg('fmsg','Não consegui ler o arquivo.',false)}}});
-$('bkRest').addEventListener('click',()=>{let s;try{s=JSON.parse($('bkTxt').value)}catch(e){msg('fmsg','Esse texto não é um backup válido.',false);return}if(!s||!s.dias){msg('fmsg','Esse texto não é um backup válido.',false);return}
- const old=JSON.stringify(db),n=migra(s);db.dias={...db.dias,...n.dias};db.jor=n.jor;db.int=n.int;db.ini=n.ini;aviso='';save();$('bkTxt').value='';
- msg('fmsg',Object.keys(n.dias).length+' dias restaurados.',true);toast(Object.keys(n.dias).length+' dias restaurados',()=>{db=JSON.parse(old)});render()});
+// horas e minutos em campos separados, com − e +; opções de aparência em botões de escolha única
+const DUR=[['jor','Horas de trabalho por dia',60,960,'O trabalho do dia precisa ter de 1 a 16 horas.'],['int','Tempo de intervalo',15,120,'O intervalo precisa ter de 15 min a 2 horas.']];
+$('horario').innerHTML=DUR.map(([k,t])=>`<fieldset><legend>${t}</legend>${[['H','Horas','hora'],['M','Minutos','minuto']].map(([p,l,n])=>`<div class="pas"><label class="fl" for="${k+p}">${l}</label><div class="st"><button data-p="${k+p}" data-n="-1" aria-label="− 1 ${n}">−</button><input id="${k+p}" inputmode="numeric" autocomplete="off" aria-describedby="${k}Err"><button data-p="${k+p}" data-n="1" aria-label="+ 1 ${n}">+</button></div></div>`).join('')}<p class="msg bad" id="${k}Err" role="alert"></p></fieldset>`).join('');
+const OPC=[['letra','Tamanho da letra',[['','Normal'],['1','Grande'],['2','Muito grande']]],['tema','Cores da tela',[['','Automática'],['light','Clara'],['dark','Escura']]]];
+$('visual').innerHTML=OPC.map(([k,t,os])=>`<fieldset><legend>${t}</legend><div class="ops">${os.map(([v,l])=>`<label class="op"><input type="radio" name="${k}" value="${v}">${l}</label>`).join('')}</div></fieldset>`).join('');
+$('visual').addEventListener('change',e=>{const{name,value}=e.target;pref(u=>{if(value)u[name]=value;else delete u[name]});vestir(ui);medir();e.target.scrollIntoView({block:'nearest'})});
+function abrir(){
+ for(const[k]of DUR){$(k+'H').value=Math.floor(db[k]/60);$(k+'M').value=pad(db[k]%60);mostraErro(k)}
+ mexeu=false;
+ for(const[k,,os]of OPC)document.querySelector(`[name=${k}][value="${os.some(o=>o[0]===ui[k])?ui[k]:''}"]`).checked=true;
+ ['horMsg','lemMsg','bkMsg','txMsg'].forEach(id=>msg(id,''));$('bkConf').hidden=true;$('avancado').open=QUADRO;renderAjustes();abrirFolha('veu','ftit')}
+function renderAjustes(){
+ const st=estadoAviso(),n=ui.copia?diasDesde(ui.copia):null;
+ $('lemBox').hidden=st==='sem';$('lemLigar').hidden=st!=='default'&&st!=='calado';$('lemTestar').hidden=$('lemDesligar').hidden=st!=='granted';
+ $('lemTxt').textContent=st==='granted'?'Ligados. O celular avisa na hora de voltar do intervalo e de ir embora. Só funciona com o app aberto: se você fechar o app, ou a tela ficar muito tempo apagada, o aviso pode não chegar.'
+  :st==='denied'?'Bloqueados. Para liberar, abra as Configurações do celular, toque em Apps, depois em Ponto (ou Chrome), depois em Notificações, e ligue. Depois volte aqui.'
+  :'Desligados. Posso avisar na hora de voltar do intervalo e de ir embora, mas só com o app aberto.';
+ $('bkEnviar').hidden=!podeEnviar();$('bkBaixar').hidden=QUADRO;
+ $('bkUlt').textContent=QUADRO?'Aqui só dá para copiar como texto, mais abaixo.':n==null?'Você ainda não salvou nenhuma cópia. Se o celular quebrar ou sumir, os horários se perdem.':'Última cópia: '+dm(ui.copia)+(n<1?' (hoje)':n===1?' (ontem)':' (há '+n+' dias)')+'.';
+ $('bkBruto').hidden=QUADRO||!lerBruto();
+ $('insBox').hidden=!podeInstalar()}
+$('cfgBtn').addEventListener('click',abrir);
+let mexeu=false;                                      // mudou o horário em Ajustes e ainda não salvou
+// o que está escrito: {v} em minutos ou {er,cs}, o erro e os campos errados. Valor antigo fora do limite vale enquanto ninguém mexer nele
+function lerDur(k){
+ const[, ,min,max,limite]=DUR.find(x=>x[0]===k),H=$(k+'H'),M=$(k+'M'),ruins=[H,M].filter(x=>!/^\d+$/.test(x.value.trim())),v=+H.value*60+ +M.value;
+ return ruins.length?{er:'Escreva só números, como 8 e 24.',cs:ruins}:+M.value>59?{er:'Os minutos vão de 0 a 59.',cs:[M]}:(v<min||v>max)&&v!==db[k]?{er:limite,cs:[H]}:{v}}
+// o erro fica embaixo do campo, à vista mesmo com o teclado aberto, e o que a pessoa escreveu continua lá
+function mostraErro(k,{er='',cs=[]}={}){
+ $(k+'Err').textContent=er;for(const x of[$(k+'H'),$(k+'M')])if(cs.includes(x))x.setAttribute('aria-invalid','true');else x.removeAttribute('aria-invalid');
+ if(er){cs[0].focus();$(k+'Err').scrollIntoView({block:'nearest'})}}
+// o horário escrito nos campos, ou null. De trás para a frente, para o foco ficar no primeiro campo com erro
+function lerHorario(){const x={};let ok=true;for(const[k]of[...DUR].reverse()){const l=lerDur(k);mostraErro(k,l);x[k]=l.v;if(l.er)ok=false}return ok?x:null}
+// vale de hoje em diante: muda também o dia de hoje, se já começou
+const mudaHorario=x=>{Object.assign(db,x);const r=db.dias[hoje()];if(r)Object.assign(r,x)};
+// fechou Ajustes sem tocar em Salvar: o que mudou vale assim mesmo, com Desfazer
+function guardaAjustes(){
+ if(!mexeu)return;mexeu=false;
+ const jor=lerDur('jor').v,int=lerDur('int').v,era={jor:db.jor,int:db.int};
+ if(jor==null||int==null)return toast('Seu horário não mudou: o que estava escrito não serve.');
+ if(jor===era.jor&&int===era.int)return;
+ mudaHorario({jor,int});concluir('Seu horário agora é '+hh(jor)+' + '+hh(int),()=>mudaHorario(era));render()}
+const mudouHorario=k=>{mexeu=true;mostraErro(k);msg('horMsg','Toque em Salvar para valer.')};
+$('horario').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const c=$(b.dataset.p),hs=c.id.endsWith('H');
+ const n=Math.max(0,Math.min(hs?16:59,(parseInt(c.value,10)||0)+ +b.dataset.n));c.value=hs?n:pad(n);mudouHorario(c.id.slice(0,-1))});
+$('horario').addEventListener('input',e=>mudouHorario(e.target.id.slice(0,-1)));
+$('horSalvar').addEventListener('click',()=>{
+ const x=lerHorario();if(!x){msg('horMsg','');return}
+ mexeu=false;mudaHorario(x);const ok=save();render();
+ if(!ok){msg('horMsg','Não ficou salvo neste celular.',false);return}
+ const r=db.dias[hoje()],c=r&&r.ent&&!r.fim?calc(r,hoje()):null;
+ msg('horMsg',c&&c.prev!=null?'Salvo. Hoje você vai embora às '+hm(c.prev)+'.':'Salvo: trabalho de '+hh(x.jor)+' e intervalo de '+hh(x.int)+'.',true)});
+$('todos').addEventListener('click',e=>{const x=lerHorario();if(x)confirmar(e.currentTarget,'Todos os dias salvos vão usar trabalho de '+hh(x.jor)+' e intervalo de '+hh(x.int)+'. Mudar?',()=>{
+ const old=JSON.stringify(db);for(const r of[db,...Object.values(db.dias)])Object.assign(r,x);
+ mexeu=false;pausa();fecharFolha();concluir('Todos os dias agora usam '+hh(x.jor),()=>{db=JSON.parse(old)});render()},'Sim, mudar')});
+
+/* ---------- cópia dos dados ---------- */
+// .txt com text/plain: o Chrome não compartilha .json
+const arquivo=(txt,nome)=>new File([txt],nome+'-'+hoje()+'.txt',{type:'text/plain'});
+const lerBruto=()=>{try{return localStorage.getItem(KBRUTO)}catch(e){return null}};
+const podeEnviar=()=>{try{return!QUADRO&&navigator.canShare({files:[arquivo('{}','ponto-copia')]})}catch(e){return false}};
+function baixar(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+// compartilha; se não der, baixa. Devolve o que aconteceu ('' = a pessoa desistiu)
+async function entregar(f){
+ if(podeEnviar())try{await navigator.share({files:[f],title:'Cópia do Ponto'});return'Cópia enviada.'}catch(e){if(e.name==='AbortError')return''}
+ baixar(f);return'Cópia salva em Downloads: '+f.name}
+function copiaFeita(t){if(!t)return;pref(u=>{u.copia=hoje()});renderAjustes();renderVisor();if(folha)msg('bkMsg',t,true);else toast(t)}
+const salvarCopia=async()=>copiaFeita(await entregar(arquivo(JSON.stringify(db),'ponto-copia')));
+$('bkEnviar').addEventListener('click',salvarCopia);
+$('bkBaixar').addEventListener('click',()=>{const f=arquivo(JSON.stringify(db),'ponto-copia');baixar(f);copiaFeita('Cópia salva em Downloads: '+f.name)});
+$('bkBruto').addEventListener('click',async()=>{const t=await entregar(arquivo(lerBruto(),'ponto-nao-abriu'));if(t)msg('bkMsg',t,true)});
+$('bkCopiar').addEventListener('click',async()=>{const t=JSON.stringify(db),ok=await copiar(t);if(!ok)$('bkTxt').value=t;msg('txMsg',ok?'Texto copiado. Cole no WhatsApp ou num bloco de notas.':'Não consegui copiar. O texto está na caixa acima: selecione e copie.',ok)});
+
+// trazer de volta: lê, mostra o que achou e só troca depois do "sim"
+let lida=null;
+function lerCopia(t,onde){
+ let s=null;try{s=JSON.parse(t)}catch(e){}
+ const n=s&&s.dias&&typeof s.dias==='object'?migra(s).novo:null,ds=n?Object.keys(n.dias).sort():[];
+ lida=ds.length?n:null;$('bkConf').hidden=!lida;
+ msg(onde,lida?'':n?'Essa cópia não tem nenhum dia marcado.':'Isso não é uma cópia do Ponto. Nada mudou.',!!lida);
+ if(lida){$('bkQtd').textContent='Achei '+(ds.length===1?'1 dia, '+br(ds[0]):ds.length+' dias, de '+br(ds[0])+' a '+br(ds[ds.length-1]))+'. Nos dias que já estão no app, fica o que tiver mais horários marcados.';$('bkConf').scrollIntoView({block:'nearest'});$('bkRest').focus()}}
+$('bkArq').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{lerCopia(await f.text(),'bkMsg')}catch(_){msg('bkMsg','Não consegui ler o arquivo.',false)}e.target.value=''});
+$('bkLer').addEventListener('click',()=>lerCopia($('bkTxt').value,'txMsg'));
+$('bkNao').addEventListener('click',()=>{lida=null;$('bkConf').hidden=true});
+// trazer nunca diminui: no mesmo dia, fica o que tem mais pontos (empate, o do celular). O horário da cópia só vale se o app está vazio
+const nPontos=r=>r?F.filter(([k])=>r[k]).length:0;
+$('bkRest').addEventListener('click',()=>{if(!lida)return;
+ const old=JSON.stringify(db),n=lida,vem=Object.keys(n.dias).filter(d=>nPontos(n.dias[d])>nPontos(db.dias[d])),q=vem.length;
+ if(!diasComPonto().length){db.jor=n.jor;db.int=n.int;db.ini=n.ini}
+ for(const d of vem)db.dias[d]=d===hoje()?{...n.dias[d],jor:db.jor,int:db.int}:n.dias[d];
+ if(aviso!==SEMGUARDA)aviso=null;lida=null;mexeu=false;$('bkTxt').value='';pausa();fecharFolha();
+ concluir(!q?'Nada mudou: os dias da cópia já estavam aqui.':q===1?'1 dia trazido de volta':q+' dias trazidos de volta',q?()=>{db=JSON.parse(old)}:null);render()});
+
+/* ---------- convites: no máximo UM cartão por vez, na ordem da lista ---------- */
+// sempre: não entra na pausa; segue: respondido, o próximo pode vir no mesmo dia; dias: quanto tempo some depois de respondido "não"
+const diasSemCopia=()=>{const d=ui.copia||diasComPonto()[0];return d?diasDesde(d):0};
+const CONVITES=[
+ {id:'versao',sempre:true,quando:()=>versaoNova,ic:'down',t:()=>'Versão nova do app pronta',d:'Seus horários continuam salvos.',sim:'Atualizar',faz:()=>location.reload(),nao:()=>{versaoNova=false}},
+ {id:'inicio',segue:true,dias:Infinity,semNao:true,quando:()=>!diasComPonto().length,ic:'chk',t:()=>'Como usar o Ponto',passos:['Chegou? Toque no botão amarelo lá embaixo.','O quadro preto mostra a hora do próximo ponto.','Errou? Toque em Desfazer, ou em Corrigir no Cartão do dia.'],sim:'Entendi',faz:()=>adiar('inicio')},
+ {id:'lembretes',quando:()=>estadoAviso()==='default'&&r0().ent&&!r0().fim,ic:'bell',t:()=>'Quer aviso na hora de voltar e de ir embora?',d:'Funciona com o app aberto. O celular vai pedir permissão: toque em Permitir.',sim:'Sim, avisar',faz:()=>ligarLembretes()},
+ {id:'instalar',quando:()=>podeInstalar()&&diasComPonto().length,ic:'down',t:()=>'Coloque o Ponto na tela inicial',d:'Abre com um toque, mesmo sem internet.',sim:'Instalar',faz:()=>instalar()},
+ {id:'copia',quando:()=>!QUADRO&&diasSemCopia()>=30,ic:'copy',t:()=>ui.copia?'Faz '+diasSemCopia()+' dias sem cópia dos dados':'Seus horários só existem neste celular',d:'Se o celular quebrar ou sumir, você perde tudo. Salve uma cópia no WhatsApp ou no Drive.',sim:'Salvar cópia',faz:()=>salvarCopia()}];
+let cvAtual=null;
+function qualConvite(urgente){                         // com aviso vermelho na tela, convite espera
+ if(urgente||dia!==hoje())return null;
+ return CONVITES.find(c=>c.quando()&&(c.sempre||ui.convDia!==hoje()&&!(ui.conv[c.id]&&diasDesde(ui.conv[c.id])<(c.dias??30))))||null}
+function renderConvite(urgente){
+ const c=cvAtual=qualConvite(urgente),el=$('convite'),k=c?c.id+c.t():'';el.hidden=!c;
+ if(k===(el.dataset.k||''))return;el.dataset.k=k;
+ el.innerHTML=c?ic(c.ic,24)+`<b>${esc(c.t())}</b>${c.passos?'<ol>'+c.passos.map(p=>`<li>${esc(p)}</li>`).join('')+'</ol>':`<p>${esc(c.d)}</p>`}<div><button data-c="sim">${c.sim}</button>${c.semNao?'':'<button data-c="nao">Agora não</button>'}</div>`:''}
+const adiar=id=>pref(u=>{u.conv[id]=hoje()});
+$('convite').addEventListener('click',e=>{const b=e.target.closest('[data-c]'),c=cvAtual;if(!b||!c)return;
+ if(!c.segue)pref(u=>{u.convDia=hoje()});
+ if(b.dataset.c==='sim')c.faz();else if(c.nao)c.nao();else adiar(c.id);
+ pausa();renderVisor();focar()});
 
 /* ---------- relógio ---------- */
-function virada(){if(hoje()!==hojeAbriu){if(dia===hojeAbriu)dia=hoje();hojeAbriu=hoje();render();return true}return false}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!virada())renderVisor()});
+// o dia virou com o app aberto: volta para hoje, com tudo fechado
+function virada(){if(hoje()===hojeAbriu)return false;hojeAbriu=hoje();irPara();return true}
 let ultimo=-1;
-setInterval(()=>{const am=agoraMin();if(am===ultimo)return;ultimo=am;if(!virada())renderVisor()},5000);
+setInterval(()=>{if(aviso===CHEIO&&save())render();const am=agoraMin();if(am===ultimo)return;ultimo=am;if(!virada())render()},5000);
+// outra janela do Ponto gravou: fica com os dados dela, para não salvar por cima com os velhos, e o Desfazer daqui perde a validade.
+// Com algo daqui ainda por salvar, não relê
+function reler(){
+ let raw=null;try{raw=localStorage.getItem(K)}catch(e){}
+ if(!raw||raw===visto||aviso===CHEIO)return;
+ carregar();if(undo)calar();desarma()}
+addEventListener('storage',e=>{if(e.key===KUI){lerUI();vestir(ui)}else if(e.key===K)reler();else return;agendarWeb();render()});
+// voltou para o app. Parado em segundo plano, ele pode ter perdido o aviso da outra janela
+function voltou(){if(document.visibilityState!=='visible')return;lerUI();vestir(ui);reler();if(!virada())render();agendarWeb();renderAjustes();procurarVersao()}
+document.addEventListener('visibilitychange',voltou);
+addEventListener('pageshow',e=>{if(e.persisted)voltou()});
 
-// ---------- lembretes no celular (só no app Android) ----------
-let agT=null,canal=false;
-function nativo(){try{return window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()}catch(e){return false}}
-function agendar(){if(!nativo())return;const LN=Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;if(!LN)return;clearTimeout(agT);agT=setTimeout(async()=>{try{
- if(!canal){try{await LN.createChannel({id:'ponto',name:'Lembretes do ponto',description:'Hora de voltar do intervalo e de ir embora',importance:5,vibration:true})}catch(e){}canal=true}
- const d=hoje(),r=db.dias[d]||{},c=calc(r,d),base=dt(d).getTime(),now=Date.now(),L=[];
- const add=(id,min,title,body)=>{const at=new Date(base+min*60000);if(at.getTime()>now+20000)L.push({id,title,body,channelId:'ponto',schedule:{at,allowWhileIdle:true}})};
- if(!c.ruim&&r.sai&&!r.vol&&c.v!=null){add(1,c.v-5,'Volta do intervalo em 5 min','Volte às '+hm(c.v)+' para fechar o intervalo de '+hh(c.int)+'.');add(2,c.v,'Hora de voltar do intervalo','Bata a volta agora ('+hm(c.v)+').')}
- if(!c.ruim&&r.ent&&r.vol&&!r.fim&&c.prev!=null){add(3,c.prev-10,'Faltam 10 min para ir embora','Saída às '+hm(c.prev)+'.');add(4,c.prev,'Pode ir embora','Carga de '+hh(c.jor)+' completa. Bata a saída.')}
- await LN.cancel({notifications:[{id:1},{id:2},{id:3},{id:4}]});
- if(L.length){let p=await LN.checkPermissions();if(p.display!=='granted')p=await LN.requestPermissions();if(p.display==='granted')await LN.schedule({notifications:L})}
-}catch(e){}},300)}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){agendar();agendarWeb()}});
-
-// ---------- lembretes no PWA (com o app aberto ou em segundo plano recente) ----------
+// ---------- lembretes (só com o app aberto: a página congelada não avisa) ----------
+// 'sem' (não existe aqui), 'default' (nunca ligou), 'calado' (desligou em Ajustes), 'granted' (ligado) ou 'denied' (bloqueado no celular)
+const estadoAviso=()=>{if(!SW||!('Notification' in window))return'sem';const p=Notification.permission;return p==='granted'&&ui.calado?'calado':p};
+function listaAvisos(r,c){
+ if(c.ruim||!r.ent||r.fim)return[];
+ if(r.sai&&!r.vol)return[{min:c.v-5,antes:true,t:'Volta do intervalo em 5 min',d:'Volte às '+hm(c.v)+'.'},
+  {min:c.v,bater:true,t:'Hora de voltar do intervalo',d:'Bata a volta agora ('+hm(c.v)+').'},
+  {min:c.v+10,t:'Já voltou do intervalo?',d:'A volta das '+hm(c.v)+' não foi marcada. Toque para marcar.'}];
+ const semInt=!r.sai&&!r.vol&&c.int>0;
+ return[{min:c.prev-10,antes:true,t:'Faltam 10 min para ir embora',d:'Saída às '+hm(c.prev)+'.'},
+  {min:c.prev,bater:true,t:'Pode ir embora',d:(semInt?'Você não marcou o intervalo.':'Você completou as '+hh(c.jor)+'.')+' Bata a saída.'},
+  {min:c.prev+10,t:'Já foi embora?',d:'A saída das '+hm(c.prev)+' não foi marcada. Toque para marcar.'}]}
 let webT=[];
-function agendarWeb(){if(nativo())return;webT.forEach(clearTimeout);webT=[];if(!('Notification' in window)||Notification.permission!=='granted')return;
- const d=hoje(),r=db.dias[d]||{},c=calc(r,d),base=dt(d).getTime(),now=Date.now();
- const add=(tag,min,title,body)=>{const ms=base+min*60000-now;if(ms>1000&&ms<16*3600000)webT.push(setTimeout(()=>avisar(tag,title,body),ms))};
- if(!c.ruim&&r.sai&&!r.vol&&c.v!=null){add('v5',c.v-5,'Volta do intervalo em 5 min','Volte às '+hm(c.v)+'.');add('v0',c.v,'Hora de voltar do intervalo','Bata a volta agora ('+hm(c.v)+').')}
- if(!c.ruim&&r.ent&&r.vol&&!r.fim&&c.prev!=null){add('s10',c.prev-10,'Faltam 10 min para ir embora','Saída às '+hm(c.prev)+'.');add('s0',c.prev,'Pode ir embora','Carga de '+hh(c.jor)+' completa. Bata a saída.')}}
-async function avisar(tag,title,body){try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();const o={body,tag,icon:'icon-192.png',badge:'icon-192.png',vibrate:[200,100,200],renotify:true};if(reg)reg.showNotification(title,o);else new Notification(title,o)}catch(e){}}
-function pedirAviso(){try{if(!nativo()&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(agendarWeb)}catch(e){}}
-document.addEventListener('click',e=>{if(e.target.closest('#bater'))pedirAviso()},true);
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-save();render();
+function agendarWeb(){webT.forEach(clearTimeout);webT=[];if(estadoAviso()!=='granted')return;
+ for(const d of[addD(hoje(),-1),hoje()]){const r=db.dias[d];if(!r)continue;        // ontem também: o turno pode passar da meia-noite
+  for(const a of listaAvisos(r,calc(r,d))){const em=dt(d).getTime()+a.min*60000,ms=em-Date.now(),id=d+' '+a.min;
+   if(ms>1000)webT.push(setTimeout(()=>{
+    lerUI();if(ui.avisou===id||ui.calado)return;       // outra janela do Ponto já avisou, ou desligou
+    if(a.antes&&Date.now()-em>=60000)return;          // a página ficou congelada: "faltam 5 min" atrasado seria mentira
+    pref(u=>{u.avisou=id});avisar({...a,dia:d})},ms))}}}
+// devolve se o celular aceitou mostrar. A notificação leva o dia dela: o "Bater agora" pode ser tocado no dia seguinte
+async function avisar({t,d,bater,dia}){try{const o={body:d,tag:'ponto',icon:'icon-192.png',badge:'badge-96.png',vibrate:[200,100,200],renotify:true,data:{dia}},reg=await SW.getRegistration();
+ if(reg)await reg.showNotification(t,{...o,requireInteraction:true,actions:bater?[{action:'bater',title:'Bater agora'}]:[]});else new Notification(t,o);return true}catch(e){return false}}
+async function fecharAvisos(){try{const reg=SW&&await SW.getRegistration();if(reg)(await reg.getNotifications({tag:'ponto'})).forEach(n=>n.close())}catch(e){}}
+// só é chamada depois de a pessoa tocar em "Sim, avisar" ou "Ligar": nunca de surpresa
+async function ligarLembretes(){pref(u=>{delete u.calado});try{await Notification.requestPermission()}catch(e){}if(estadoAviso()==='default')adiar('lembretes');agendarWeb();renderVisor();renderAjustes()}
+$('lemLigar').addEventListener('click',ligarLembretes);
+$('lemDesligar').addEventListener('click',()=>{pref(u=>{u.calado=true});agendarWeb();fecharAvisos();renderVisor();renderAjustes();$('lemTit').focus()});
+$('lemTestar').addEventListener('click',async()=>{const ok=await avisar({t:'Teste do Ponto',d:'É assim que o lembrete vai aparecer.'});msg('lemMsg',ok?'Lembrete enviado.':'Este celular não deixou mostrar o lembrete.',ok)});
+
+/* ---------- instalar ---------- */
+let pedido=null;
+const podeInstalar=()=>!!pedido&&!matchMedia('(display-mode: standalone)').matches;
+async function instalar(){const p=pedido;if(!p)return;pedido=null;p.prompt();try{if((await p.userChoice).outcome!=='accepted')adiar('instalar')}catch(e){}renderVisor();renderAjustes()}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedido=e;renderVisor();renderAjustes()});
+addEventListener('appinstalled',()=>{pedido=null;renderVisor();renderAjustes()});
+$('instalar').addEventListener('click',instalar);
+
+/* ---------- atalho do ícone, botão da notificação, versão nova ---------- */
+// mesmo caminho do botão grande: avisos de "toque de novo", trava e Desfazer continuam valendo.
+// Notificação de outro dia abre o dia dela com a folha do ponto que falta: nunca grava no dia novo
+function executar(acao,d){
+ if(acao!=='bater')return;
+ virada();fecharFolha();if(!dataOk(d)||d>hoje())d=hoje();if(dia!==d)irPara(d);
+ const k=proximo(r0(),calc(r0(),dia)),o=ontemAberto();if(!k)return;
+ if(d===hoje())tentar(k);else abrirHora(k,o&&o.d===d?hm(agoraMin()):'')}
+let versaoNova=false,checou=Date.now();
+// o app fica aberto o dia todo: procura versão nova ao voltar para ele, no máximo a cada 30 min
+async function procurarVersao(){if(!SW||Date.now()-checou<30*60000)return;checou=Date.now();try{const reg=await SW.getRegistration();if(reg)await reg.update()}catch(e){}}
+if(SW){
+ addEventListener('load',()=>SW.register('sw.js').catch(()=>{}));
+ SW.addEventListener('message',e=>{const x=e.data||{};if(x.acao)executar(x.acao,x.dia);if(x.versao&&x.versao!==VERSAO){versaoNova=true;renderVisor()}})}
+// topo e botão ficam fixos só enquanto sobra tela: com letra muito grande ou celular deitado, rolam junto com a página (com a pergunta "toque de novo" aberta, o botão não muda de lugar).
+// --alto é a altura de verdade do topo, fixo ou não: o recado do Desfazer fica logo abaixo dele
+function medir(){
+ const raiz=document.documentElement,h=innerHeight,t=$('topo').offsetHeight,d=$('dock').offsetHeight,soltaD=armado?raiz.classList.contains('dock-solto'):d>h*(h<=520?.33:.5),soltaT=soltaD||t+d>h*.33;
+ raiz.classList.toggle('dock-solto',soltaD);raiz.classList.toggle('topo-solto',soltaT);
+ raiz.style.setProperty('--dock',(soltaD?0:d)+'px');raiz.style.setProperty('--topo',(soltaT?0:t)+'px');raiz.style.setProperty('--alto',t+'px')}
+addEventListener('resize',medir);
+if('ResizeObserver' in window){const ro=new ResizeObserver(medir);ro.observe($('topo'));ro.observe($('dock'))}
+
+if(aviso)agendarWeb();else save();                    // dados que não abriram: não salva por cima
+render();
+lePasso();acertaPassos();                             // recarregou com folha ou outro dia aberto: tira o passo que sobrou no histórico
+// ?acao=bater (atalho do ícone e notificação): limpa a URL ANTES, para recarregar não bater de novo
+let acao=null,doDia=null;
+try{const u=new URL(location.href);acao=u.searchParams.get('acao');doDia=u.searchParams.get('dia');if(acao){u.searchParams.delete('acao');u.searchParams.delete('dia');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){acao=null}
+if(acao)executar(acao,doDia);
 }
 </script>
 </body>
