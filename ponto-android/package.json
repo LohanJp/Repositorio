@@ -1,0 +1,28 @@
+{
+  "name": "ponto-8h24",
+  "version": "1.0.0",
+  "description": "Ponto 8h24 - app Android (Capacitor)",
+  "scripts": {
+    "montar": "node montar.mjs && cap sync android",
+    "abrir": "cap open android"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/share": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "type": "module"
+}
