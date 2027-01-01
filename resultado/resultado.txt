@@ -1,0 +1,31 @@
+Android 15 (API 35), WebView Current WebView package (name, version): (com.google.android.webview, 124.0.6367.219)
+OK     app abre e fala com o Android  [granted]
+OK     sabe o volume e a versão  [6 de 7, versão 1.7]
+OK     modo VIBRATE, tela apagada: o som do alarme está saindo  [11 s depois. AudioPlaybackConfiguration piid:103 deviceId:2 type:android.media.MediaPlayer u/pid:10209/3564 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags=]
+       modo do celular: - mode (internal) = VIBRATE / - mode (external) = VIBRATE  | recado: Bloqueie a tela agora e espere 10 segundos. Para parar, toque no aviso.
+OK     vibrando  [ALARM = MEDIUM, default: MEDIUM]
+OK     para sozinho depois de 30 s
+OK     e o aviso continua na tela
+OK     abrir o app faz parar
+OK     modo SILENT, tela apagada: o som do alarme está saindo  [10 s depois. AudioPlaybackConfiguration piid:111 deviceId:2 type:android.media.MediaPlayer u/pid:10209/3564 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags=]
+       modo do celular: - mode (internal) = SILENT / - mode (external) = SILENT  | recado: Bloqueie a tela agora e espere 10 segundos. Para parar, toque no aviso.
+OK     o app morre no meio e o alarme continua  [era 2086, agora fechado]
+OK     abrir o app faz parar
+       (o Android tinha fechado o app, ligando de novo)
+OK     modo NAO-PERTURBE, tela apagada: o som do alarme está saindo  [10 s depois. AudioPlaybackConfiguration piid:119 deviceId:2 type:android.media.MediaPlayer u/pid:10209/3564 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags=]
+       modo do celular: não perturbe 1 | recado: Bloqueie a tela agora e espere 10 segundos. Para parar, toque no aviso.
+OK     abrir o app faz parar
+OK     bater e tirar o app dos recentes: a batida fica  [antes [], bateu [1], reabriu [1], app continuou vivo]
+OK     o celular mata o app logo depois de gravar: o dado fica
+OK     alarmes marcados no Android  [9 registros, volta às 20:40]
+OK     continuam marcados depois de instalar por cima  [10 registros]
+OK     app está fechado
+OK     app fechado e tela apagada: toca na hora da volta  [0 s depois das 20:40]
+OK     o aviso tem o botão Bater agora  [274,814]
+OK     Bater agora faz parar
+OK     e grava a volta  [20:40]
+OK     reabrir o app não bate de novo
+OK     botão Parar faz parar  [222,814]
+OK     sem erro no registro do Android
+
+Tudo passou
