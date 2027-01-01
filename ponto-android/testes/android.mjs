@@ -15,11 +15,12 @@ async function conecta(){
  if(!s)throw new Error('app não abriu');adb('forward','tcp:9333','localabstract:'+s);
  const pg=await ate(async()=>{try{return(await(await fetch('http://127.0.0.1:9333/json')).json()).find(x=>x.type==='page')}catch(e){return null}},30);
  ws=new WebSocket(pg.webSocketDebuggerUrl);await new Promise((a,b)=>{ws.onopen=a;ws.onerror=b});
+ ws.onclose=()=>{for(const f of pend.values())f({result:{exceptionDetails:'a página do app fechou'}});pend.clear()};
  ws.onmessage=m=>{const d=JSON.parse(m.data);pend.get(d.id)?.(d);pend.delete(d.id)}}
-const js=async e=>{const id=++n,r=await new Promise(a=>{pend.set(id,a);ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression:e,awaitPromise:true,returnByValue:true}}))});if(r.result?.exceptionDetails)throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0,500));return r.result?.result?.value};
+const js=async e=>{if(ws.readyState!==1)throw new Error('a página do app fechou antes de: '+e.slice(0,80));const id=++n,r=await new Promise(a=>{pend.set(id,a);ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression:e,awaitPromise:true,returnByValue:true}}))});if(r.result?.exceptionDetails)throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0,500));return r.result?.result?.value};
 const abre=async()=>{sh(`am start -W -n ${P}/.MainActivity`);await conecta();await espera(2500)};
 const dorme=()=>sh('input keyevent 223'),acorda=()=>sh('input keyevent 224');
-const modo=m=>{const r=sh('cmd audio set-ringer-mode '+m);return sh('dumpsys audio').split('\n').filter(l=>/mode \((internal|external)\)/i.test(l)).map(l=>l.trim()).join(' / ')+' '+r.trim()};
+const modo=m=>{let r=sh('cmd audio set-ringer-mode '+m);if(/Unknown|ERRO/i.test(r))r=sh('cmd media_session volume --stream 2 --set 0');return sh('dumpsys audio').split('\n').filter(l=>/mode \((internal|external)\)/i.test(l)).map(l=>l.trim()).join(' / ')+' '+r.trim()};
 async function testar(){await js("document.getElementById('veu').classList.contains('on')||document.getElementById('cfgBtn').click()");await espera(900);await js("document.getElementById('lemTestar').click()");await espera(600);return[Date.now(),await js("document.getElementById('lemMsg').textContent")]}
 function acha(txt){sh('uiautomator dump /sdcard/u.xml');const x=sh('cat /sdcard/u.xml'),m=x.match(new RegExp('text="'+txt+'"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"','i'));return m&&[(+m[1]+ +m[3])/2|0,(+m[2]+ +m[4])/2|0]}
 try{
@@ -32,7 +33,7 @@ try{
  for(const m of['VIBRATE','SILENT']){
   const md=modo(m);const[em,msg]=await testar();if(m==='VIBRATE')foto('2-ajustes');
   sh('input keyevent 3');dorme();
-  const p=await ate(()=>tocando()[0],25),s=((Date.now()-em)/1000).toFixed(0);
+  const p=await ate(()=>tocando()[0],25);writeFileSync(OUT+'/na-hora-'+m+'.txt',['alarm','notification --noredact','audio','activity services '+P].map(d=>'##### '+d+'\n'+sh('dumpsys '+d)).join('\n'));const s=((Date.now()-em)/1000).toFixed(0);
   t(`modo ${m}, tela apagada: o som do alarme está saindo`,p,p?`${s} s depois. ${p.trim().slice(0,200)}`:md);
   diz('       modo do celular: '+md+' | recado: '+msg);
   if(m==='VIBRATE'){const v=sh('dumpsys vibrator_manager');t('vibrando',/ALARM/.test(v),(v.match(/[^\n]*ALARM[^\n]*/)||['sem registro de vibração (o emulador pode não ter motor)'])[0])}
@@ -65,5 +66,6 @@ try{
  t('botão Parar faz parar',q&&!tocando().length,q);
  const erros=sh('logcat -d').split('\n').filter(l=>/FATAL EXCEPTION|ForegroundServiceStartNotAllowed|E Ponto|Ponto +: /.test(l)||/Capacitor\/Console.*(rror)/.test(l));t('sem erro no registro do Android',!erros.length,erros.slice(0,4).join(' || '));
 }catch(e){ruins++;diz('PAROU: '+e.stack);try{foto('erro')}catch(x){}}
-writeFileSync(OUT+'/logcat.txt',sh('logcat -d -t 3000'));
+writeFileSync(OUT+'/logcat.txt',sh('logcat -b all -d -t 12000'));
+for(const d of['audio','notification --noredact','alarm','vibrator_manager'])writeFileSync(OUT+'/'+d.split(' ')[0]+'.txt',sh('dumpsys '+d));
 diz(ruins?`\n${ruins} falharam`:'\nTudo passou');writeFileSync(OUT+'/resultado.txt',linhas.join('\n')+'\n');process.exit(0);
