@@ -1,4 +1,4 @@
-const CACHE = "ponto-8h24-v1";
+const CACHE = "ponto-8h24-v2";
 const ASSETS = [
   "./",
   "./index.html",
@@ -22,7 +22,7 @@ self.addEventListener("install", (e) => {
 });
 
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("ponto-8h24-") && k !== CACHE).map((k) => caches.delete(k)))));
   self.clients.claim();
 });
 
@@ -47,7 +47,7 @@ self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      for (const c of list) if ("focus" in c) return c.focus();
+      for (const c of list) if (c.url.startsWith(self.registration.scope) && "focus" in c) return c.focus();
       return self.clients.openWindow("./index.html");
     })
   );
