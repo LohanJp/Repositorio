@@ -7,7 +7,9 @@ const NAT=(()=>{
  const ler=p=>{perm=p.display==='granted'||p.display==='denied'?p.display:'default'};
  // um pedido de cada vez: dois ao mesmo tempo poderiam deixar um lembrete velho marcado
  const emFila=f=>fila=fila.then(f).catch(e=>{console.error('lembretes',e);return false});
- const corpo=a=>({title:a.t,body:a.d,channelId:'ponto',extra:{dia:a.dia||''},...(a.bater?{actionTypeId:'bater'}:{})});
+ // os canais do alarme e do vibrar são criados em MainActivity.java. "Faltam 5 min" é sempre aviso normal
+ const CANAL={alarme:'ponto_alarme',vibrar:'ponto_vibra',normal:'ponto'};
+ const corpo=(a,modo)=>({title:a.t,body:a.d,channelId:a.antes?'ponto':CANAL[modo]||'ponto_alarme',extra:{dia:a.dia||''},...(a.bater?{actionTypeId:'bater'}:{}),schedule:{at:new Date(a.em),allowWhileIdle:true}});
  return{
   get perm(){return perm},
   async iniciar(bater){
@@ -18,11 +20,12 @@ const NAT=(()=>{
    App.addListener('backButton',e=>{if(e.canGoBack)history.back();else App.minimizeApp()})},
   async conferir(){ler(await LN.checkPermissions());return perm},
   async pedir(){ler(await LN.requestPermissions());return perm},
-  // troca todos os lembretes marcados pelos de agora. O Android guarda: tocam com o app fechado, a tela apagada e depois de reiniciar
-  marcar:as=>emFila(async()=>{
-   await LN.cancel(lista(IDS));
-   if(perm==='granted'&&as.length)await LN.schedule({notifications:as.slice(0,IDS.length).map((a,i)=>({id:IDS[i],...corpo(a),schedule:{at:new Date(a.em),allowWhileIdle:true}}))});return true}),
-  mostrar:a=>emFila(async()=>{await LN.schedule({notifications:[{id:TESTE,...corpo(a),isExactNotification:false}]});return true}),
+  // troca todos os lembretes marcados pelos de agora. O Android guarda: tocam com o app fechado, a tela apagada e depois de reiniciar.
+  // Limpa também o que está na tela: cancelar não faz parar o alarme que já toca, e um aviso com o número de outro ainda visível sai mudo
+  marcar:(as,modo)=>emFila(async()=>{
+   await LN.cancel(lista(IDS));await LN.removeAllDeliveredNotifications();
+   if(perm==='granted'&&as.length)await LN.schedule({notifications:as.slice(0,IDS.length).map((a,i)=>({id:IDS[i],...corpo(a,modo)}))});return true}),
+  testar:(a,modo)=>emFila(async()=>{await LN.removeAllDeliveredNotifications();await LN.schedule({notifications:[{id:TESTE,...corpo(a,modo)}]});return true}),
   limpar:()=>emFila(()=>LN.removeAllDeliveredNotifications()),
   // devolve o recado, ou '' se a pessoa desistiu
   async enviar(f){
