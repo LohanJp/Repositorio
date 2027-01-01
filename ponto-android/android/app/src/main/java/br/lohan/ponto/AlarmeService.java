@@ -1,5 +1,6 @@
 package br.lohan.ponto;
 
+import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
@@ -41,7 +42,13 @@ public class AlarmeService extends Service {
         }
         Alarmes.criaCanal(this);
         // quem começou com startForegroundService precisa chamar isto sempre, mesmo que vá parar logo
-        ServiceCompat.startForeground(this, Alarmes.AVISO, Alarmes.aviso(this, a), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        // systemExempted é o tipo dos despertadores. Com mediaPlayback o Android 15 fecha o app se o alarme toca logo depois de ligar o celular
+        try {
+            ServiceCompat.startForeground(this, Alarmes.AVISO, Alarmes.aviso(this, a), ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED);
+        } catch (RuntimeException e) {
+            Log.e("Ponto", "o Android recusou o alarme, fica só o aviso", e);
+            if (a.has("em")) getSystemService(NotificationManager.class).notify(Alarmes.AVISO, Alarmes.aviso(this, a));
+        }
         silencia();
         if (!a.has("em")) {
             stopSelf();

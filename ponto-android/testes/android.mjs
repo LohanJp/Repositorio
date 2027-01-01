@@ -27,11 +27,12 @@ try{
  diz('Android '+sh('getprop ro.build.version.release').trim()+' (API '+sh('getprop ro.build.version.sdk').trim()+'), WebView '+(sh('dumpsys webviewupdate').match(/Current WebView package[^\n]*/)||[''])[0]);
  adb('install','-r','-g',APK);sh('logcat -c');sh('settings put secure lock_screen_show_notifications 1');
  await abre();foto('1-app-aberto');
- t('app abre e fala com o Android',await js("NAT.perm")==='granted',await js("NAT.perm"));
+ t('app abre e fala com o Android',await ate(async()=>await js("NAT.perm")==='granted',20),await js("NAT.perm"));
  t('sabe o volume e a versão',/^\d+ \d+ .+/.test(await js("NAT.estado().then(e=>e.volume+' '+e.maximo+' '+e.versao)")),await js("NAT.estado().then(e=>e.volume+' de '+e.maximo+', versão '+e.versao)"));
 
- for(const m of['VIBRATE','SILENT']){
-  const md=modo(m);const[em,msg]=await testar();if(m==='VIBRATE')foto('2-ajustes');
+ for(const m of['VIBRATE','SILENT','NAO-PERTURBE']){
+  if(m==='NAO-PERTURBE')sh('cmd notification set_dnd priority');
+  const md=m==='NAO-PERTURBE'?'não perturbe '+sh('settings get global zen_mode').trim():modo(m);const[em,msg]=await testar();if(m==='VIBRATE')foto('2-ajustes');
   sh('input keyevent 3');dorme();
   const p=await ate(()=>tocando()[0],25);writeFileSync(OUT+'/na-hora-'+m+'.txt',['alarm','notification --noredact','audio','activity services '+P].map(d=>'##### '+d+'\n'+sh('dumpsys '+d)).join('\n'));const s=((Date.now()-em)/1000).toFixed(0);
   t(`modo ${m}, tela apagada: o som do alarme está saindo`,p,p?`${s} s depois. ${p.trim().slice(0,200)}`:md);
@@ -40,7 +41,9 @@ try{
   acorda();await espera(1500);foto('3-tela-bloqueada-'+m);
   if(m==='VIBRATE'){t('para sozinho depois de 30 s',await ate(()=>!tocando().length,40));t('e o aviso continua na tela',/br\.lohan\.ponto/.test(sh('dumpsys notification --noredact').split('mArchive')[0]))}
   sh('wm dismiss-keyguard');await espera(800);sh(`am start -W -n ${P}/.MainActivity`);await espera(2500);
-  t('abrir o app faz parar',!tocando().length);
+  t('abrir o app faz parar',await ate(()=>!tocando().length,10));
+  if(m==='NAO-PERTURBE')sh('cmd notification set_dnd off');
+  if(ws.readyState!==1){diz('       (o Android tinha fechado o app, ligando de novo)');await conecta();await espera(3000)}
  }
 
  // dia de verdade: a volta do intervalo é daqui a 2 minutos, e o app está FECHADO

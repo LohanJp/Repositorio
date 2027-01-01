@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
@@ -34,7 +35,16 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
-        <service android:name=".AlarmeService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <!-- o app não usa a fonte de emoji do Google Play Services, e o Android fecha quem a usa quando ele se atualiza -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data android:name="androidx.emoji2.text.EmojiCompatInitializer" tools:node="remove" />
+        </provider>
+
+        <service android:name=".AlarmeService" android:exported="false" android:foregroundServiceType="systemExempted" />
         <receiver android:name=".AlarmeReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -48,7 +58,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
     <!-- lembrete no minuto certo; sem ela o Android atrasa o aviso ou abre uma tela de configuração -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 </manifest>
