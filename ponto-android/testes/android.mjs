@@ -73,7 +73,7 @@ try{
  acorda();await espera(1200);foto('5-alarme-da-volta');sh('wm dismiss-keyguard');await espera(1000);sh('cmd statusbar expand-notifications');await espera(1800);foto('6-aviso');
  const b=acha('Bater agora');t('o aviso tem o botão Bater agora',b,b);
  if(b){sh(`input tap ${b[0]} ${b[1]}`);await ate(()=>!tocando().length,10);t('Bater agora faz parar',!tocando().length);
-  await conecta();await espera(3000);const vol=await js(`JSON.parse(localStorage.ponto824_v1).dias['${volta.d}'].vol`);t('e grava a volta',/^\d\d:\d\d$/.test(vol||''),vol);foto('7-depois-de-bater');
+  await conecta();const vol=await ate(()=>js(`JSON.parse(localStorage.ponto824_v1).dias['${volta.d}'].vol`),15);await espera(1500);t('e grava a volta',/^\d\d:\d\d$/.test(vol||''),vol);foto('7-depois-de-bater');
   const antes=await js('localStorage.ponto824_v1');sh('input keyevent 3');await espera(800);sh('am kill '+P);await espera(1000);ws.close();sh(`am start -W -n ${P}/.MainActivity`);await conecta();await espera(3000);
   t('reabrir o app não bate de novo',await js('localStorage.ponto824_v1')===antes)}
  // botão Parar
